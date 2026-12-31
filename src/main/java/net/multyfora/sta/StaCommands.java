@@ -6,7 +6,6 @@ import com.mojang.brigadier.context.CommandContext;
 import net.multyfora.sta.cherenkov.CherenkovCommands;
 import net.multyfora.sta.fuel.FuelRodCommands;
 import net.multyfora.sta.vat.VatCommands;
-import net.multyfora.sta.heat.HeatCommands;
 import net.multyfora.sta.nuke.NukeCommands;
 import net.multyfora.sta.pipe.PipeCommands;
 import net.multyfora.sta.ponder.PonderExport;
@@ -55,8 +54,6 @@ public final class StaCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("sta")
                 .requires(source -> source.hasPermission(2))
-                .then(HeatCommands.heatNode())
-                .then(HeatCommands.gogglesNode())
                 .then(TankCommands.tankNode())
                 .then(PipeCommands.pipeNode())
                 .then(BurstDemoCommands.burstdemoNode())

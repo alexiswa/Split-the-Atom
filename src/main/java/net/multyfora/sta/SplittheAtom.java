@@ -122,7 +122,6 @@ import net.multyfora.sta.instrument.InstrumentClient;
 import net.multyfora.sta.instrument.Instruments;
 import net.multyfora.sta.siren.SirenClient;
 import net.multyfora.sta.siren.Sirens;
-import net.multyfora.sta.heat.WaterHeat;
 import net.multyfora.sta.particle.StaParticleRegistration;
 import net.multyfora.sta.particle.StaParticles;
 import net.multyfora.sta.piston.SmartPistonBlock;
@@ -1117,7 +1116,6 @@ public class SplittheAtom {
 
     private static void onLevelTick(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            WaterHeat.tick(level);
             SteamBurns.tick(level);
             ReactorPlantDemo.tick(level);
             net.multyfora.sta.reactor.ReactorScenarios.tick(level);
@@ -1133,7 +1131,6 @@ public class SplittheAtom {
 
     private static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            WaterHeat.clearPending(level);
             ReactorPlantDemo.clear(level);
             net.multyfora.sta.reactor.ReactorScenarios.clear(level);
             BigReactorPlantDemo.clear(level);

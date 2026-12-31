@@ -647,7 +647,7 @@ public class ReinforcedTankConnectionTest {
         helper.assertTrue(!tank.isCondensing(),
                 "steam sitting above the pressurised boiling point should not condense");
 
-        helper.runAfterDelay(HeatTuning.TANK_CONDENSE_ONSET_TICKS + HeatTuning.BOIL_DURATION_TICKS * 2L, () -> {
+        helper.runAfterDelay(HeatTuning.TANK_CONDENSE_ONSET_TICKS + 200L, () -> {
             helper.assertTrue(inventory.getSteamAmount() == capacity,
                     "a pressurised tank should hold on to its steam, " + inventory.getSteamAmount() + " mB left");
             helper.assertTrue(!tank.isCondensing(),
