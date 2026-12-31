@@ -171,7 +171,8 @@ public final class AirSealRenderer {
         GlStateManager._glBindFramebuffer(GL_READ_FRAMEBUFFER, main.frameBufferId);
         GlStateManager._glBindFramebuffer(GL_DRAW_FRAMEBUFFER, sceneCopy.frameBufferId);
         GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, sceneCopy.width, sceneCopy.height,
-                GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+                GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+        BurstRenderTypes.copyDepthTexture(main, sceneCopy);
         main.bindWrite(false);
         return true;
     }

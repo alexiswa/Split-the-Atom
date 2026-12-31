@@ -24,6 +24,7 @@ import net.multyfora.sta.compat.sable.SableCompat;
 import net.multyfora.sta.heat.HeatTuning;
 import net.multyfora.sta.heat.SteamThrust;
 import net.multyfora.sta.heat.SteamSink;
+import net.multyfora.sta.pipe.SteamNetwork;
 import net.multyfora.sta.pipe.SteamVents;
 import net.multyfora.sta.heat.TankHeat;
 import net.multyfora.sta.heat.WaterPhysics;
@@ -1097,7 +1098,7 @@ public class ReinforcedTankBlockEntity extends FluidTankBlockEntity implements S
         forEachAssemblyNeighbour(level, (neighbour, towardsAssembly) -> {
             if (PipePressure.carriesFluid(level, neighbour)
                     && PipePressure.joins(level, neighbour, towardsAssembly)) {
-                PipePressure.burst(level, neighbour.immutable(), HeatTuning.PIPE_SCAN_BUDGET);
+                SteamNetwork.burst(level, neighbour.immutable(), towardsAssembly.getOpposite());
             }
         });
     }

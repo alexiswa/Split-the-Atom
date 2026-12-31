@@ -23,6 +23,7 @@
     "BlazeBurnerBlockEntityMixin",
     "DrillBlockBrineMixin",
     "LevelChunkBrineMixin",
+    "LevelChunkSteamMixin",
     "ContraptionBrineMixin",
     "FluidDrainingBehaviourBrineMixin"
   ],
@@ -32,6 +33,7 @@
     "FluidParticleDataAccessor",
     "FluidFXMixin",
     "GuiGraphicsMixin",
+    "HumanoidArmorLayerMixin",
     "ModListScreenMixin",
     "AbstractPulleyRendererMixin",
     "AbstractPulleyVisualMixin",

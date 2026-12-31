@@ -1,13 +1,13 @@
 {
-  "loader": "neoforge:obj",
-  "model": "sta:models/block/turbine/step_ring.obj",
-  "flip_v": true,
-  "emissive_ambient": false,
-  "textures": {
-    "end": "sta:block/turbine/step_ring",
-    "inner": "sta:block/turbine/inner",
-    "rib": "sta:block/turbine/rib",
-    "gusset": "sta:block/turbine/gusset",
-    "particle": "sta:block/turbine/shell"
-  }
+	"loader": "neoforge:obj",
+	"model": "sta:models/block/turbine/step_ring.obj",
+	"flip_v": true,
+	"emissive_ambient": false,
+	"textures": {
+		"end": "sta:block/turbine/step_ring",
+		"inner": "sta:block/turbine/inner",
+		"rib": "sta:block/turbine/rib",
+		"gusset": "sta:block/turbine/gusset",
+		"particle": "sta:block/turbine/shell"
+	}
 }

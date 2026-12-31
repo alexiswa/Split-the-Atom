@@ -45,8 +45,8 @@ public class TurbinePortBlockEntity extends BlockEntity implements TurbineCompon
     }
 
     @Nullable
-    private TurbineSteamChestBlockEntity chest() {
-        if (controller == null || level == null || !level.isLoaded(controller)) {
+    TurbineSteamChestBlockEntity chest() {
+        if (isRemoved() || controller == null || level == null || !level.isLoaded(controller)) {
             return null;
         }
         return level.getBlockEntity(controller) instanceof TurbineSteamChestBlockEntity chest && chest.isAssembled()

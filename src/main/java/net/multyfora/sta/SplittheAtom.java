@@ -802,8 +802,10 @@ public class SplittheAtom {
                         output.accept(URANIUM_OXIDE_POWDER.get());
                         output.accept(FUEL_PELLET.get());
                         output.accept(ZIRCONIUM_INGOT.get());
-                        output.accept(STEEL_INGOT.get());
-                        output.accept(STEEL_SHEET.get());
+                        if (SteelEnabledCondition.enabled()) {
+                            output.accept(STEEL_INGOT.get());
+                            output.accept(STEEL_SHEET.get());
+                        }
                         output.accept(FUEL_ROD_ITEM.get());
                         output.accept(CONTROL_ROD_ITEM.get());
                         output.accept(CONTROL_ROD_GUIDE_ITEM.get());
@@ -868,8 +870,10 @@ public class SplittheAtom {
         modEventBus.addListener(this::commonSetup);
         BombChunkLoading.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.CLIENT, StaClientConfig.SPEC);
+        modContainer.registerConfig(ModConfig.Type.COMMON, SteelEnabledCondition.SPEC, "sta-common.toml");
         modContainer.registerConfig(ModConfig.Type.COMMON, RadiationConfig.SPEC, "sta-radiation.toml");
         modContainer.registerConfig(ModConfig.Type.COMMON, WorldgenConfig.SPEC, "sta-worldgen.toml");
+        modContainer.registerConfig(ModConfig.Type.SERVER, Burnup.SPEC, "sta-reactor.toml");
         modContainer.registerConfig(ModConfig.Type.SERVER, BombConfig.SPEC, "sta-bombs.toml");
         if (FMLEnvironment.dist.isClient()) {
             StaVisualsPrompt.register(modContainer);
@@ -882,6 +886,7 @@ public class SplittheAtom {
             NukeClient.registerClientHooks(modEventBus);
             RadiationClient.registerClientHooks(modEventBus);
             FlashlightClient.registerClientHooks(modEventBus);
+            modEventBus.addListener(StaTooltips::onClientSetup);
             modEventBus.addListener(TurbineClient::onClientSetup);
             StaHints.register();
             modEventBus.addListener(CoolingTowerClient::registerBlockColors);
@@ -916,6 +921,7 @@ public class SplittheAtom {
         CONTRAPTIONS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         StaFeatures.FEATURES.register(modEventBus);
+        DepositEnabledCondition.CONDITIONS.register("steel_enabled", () -> SteelEnabledCondition.CODEC);
         DepositEnabledCondition.CONDITIONS.register(modEventBus);
         StaFluids.FLUIDS.register(modEventBus);
         StaFluids.FLUID_TYPES.register(modEventBus);

@@ -16,6 +16,7 @@
     "sta:corium",
     "sta:raw_uranium_block",
     "sta:raw_fluorite_block",
-    "sta:raw_zirconium_block"
+    "sta:raw_zirconium_block",
+    "sta:netherite_hazmat_backtank"
   ]
 }

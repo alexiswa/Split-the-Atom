@@ -22,6 +22,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -49,6 +50,7 @@ public final class RadiationClient {
         NeoForge.EVENT_BUS.addListener(RadiationClient::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(RadiationTrail::onScreenRender);
         NeoForge.EVENT_BUS.addListener(MedicalHands::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, HazmatArmorModel::onRenderArm);
         NeoForge.EVENT_BUS.addListener(MedicalHands::onCameraAngles);
     }
 

@@ -7,7 +7,9 @@ import net.multyfora.sta.heat.HeatTuning;
 import net.multyfora.sta.heat.WaterPhysics;
 import net.multyfora.sta.flashlight.FlashlightRegistry;
 import net.multyfora.sta.instrument.Instruments;
+import net.multyfora.sta.instrument.SystemKind;
 import net.multyfora.sta.instrument.SystemLinkBlock;
+import net.multyfora.sta.instrument.SystemLinkBlockEntity;
 import net.multyfora.sta.fuel.FuelRodBlockEntity;
 import net.multyfora.sta.reactor.corium.CoriumBlockEntity;
 import net.multyfora.sta.tank.ReinforcedTankBlockEntity;
@@ -65,6 +67,9 @@ public class ReactorTest {
 
         helper.runAfterDelay(25L, () -> {
             helper.assertTrue(controller(helper).isController(), "a system link or light inside should not unform it");
+            var link = (SystemLinkBlockEntity) helper.getBlockEntity(CENTER.above(3));
+            helper.assertTrue(link.reading() != null && link.reading().kind() == SystemKind.FUEL_ROD,
+                    "the internal link should read the individual fuel rod");
             helper.succeed();
         });
     }

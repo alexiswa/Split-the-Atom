@@ -49,6 +49,33 @@ public class ReactorPlantTest {
     private static final double ROD_STEAM = ReactorTuning.ROD_POWER / HeatTuning.TANK_LATENT_HEAT;
     private static final double STEAM_GENERATOR_KPA = 7000.0D;
 
+    @GameTest(template = "empty16x32x16", timeoutTicks = 800)
+    public static void slowingThePressuriserFlashesAndCoolsASealedVat(GameTestHelper helper) {
+        build(helper, true);
+        BlockPos hotLeg = CENTER.offset(0, 1, 3);
+        BlockPos pressuriser = hotLeg.above();
+        helper.setBlock(hotLeg, SplittheAtom.REACTOR_HEAT_PIPE.get());
+        PressuriserTest.place(helper, pressuriser, Direction.EAST, 192);
+        helper.runAfterDelay(5L, () -> controller(helper).getTank()
+                .fill(new FluidStack(Fluids.WATER, full()), FluidAction.EXECUTE));
+        helper.runAfterDelay(280L, () -> {
+            SteelVatBlockEntity vat = controller(helper);
+            helper.assertTrue(vat.getPressure() > 10000.0D, "vat never pressurised");
+            vat.setTemperature(551.15D);
+            PressuriserTest.setSpeed(helper, pressuriser, Direction.EAST, 1);
+        });
+        helper.runAfterDelay(750L, () -> {
+            SteelVatBlockEntity vat = controller(helper);
+            var pump = PressuriserTest.at(helper, pressuriser);
+            int left = vat.getTank().getFluidAmount();
+            helper.assertTrue(vat.isSealed() && left > 0 && left < full(), "expected partial boil-off: " + left);
+            helper.assertTrue(vat.getPressure() <= pump.getTargetPressure() + 0.5D, "pressure rebounded");
+            helper.assertTrue(vat.getTemperature() <= vat.getBoilingPoint() + 0.1D, "water did not cool");
+            helper.assertTrue(!pump.isVenting(), "venting never cleared");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty16x32x16", timeoutTicks = 600)
     public static void aPressuriserOnTheHotLegHoldsASealedCoreLiquid(GameTestHelper helper) {
         build(helper, true);

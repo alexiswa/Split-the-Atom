@@ -15,12 +15,14 @@ import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class Burnup {
 
-    public static final long LIFE_TICKS = 30L * 24000L;
+    public static final ModConfigSpec SPEC;
+    private static final ModConfigSpec.IntValue LIFE_DAYS;
     public static final int SHADES = 32;
     private static final float DEPLETED_BRIGHTNESS = 0.18F;
 
@@ -32,7 +34,17 @@ public final class Burnup {
                     .persistent(Codec.floatRange(0.0F, 1.0F))
                     .networkSynchronized(ByteBufCodecs.FLOAT));
 
+    static {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        LIFE_DAYS = builder.defineInRange("fuelRodLifeDays", 30, 0, Integer.MAX_VALUE);
+        SPEC = builder.build();
+    }
+
     private Burnup() {
+    }
+
+    static long lifeTicks() {
+        return LIFE_DAYS.get() * 24000L;
     }
 
     public static float get(ItemStack stack) {

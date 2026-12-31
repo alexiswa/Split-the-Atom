@@ -222,26 +222,30 @@ public final class SystemProbe {
     @Nullable
     private static SystemReading controlRod(Level level, BlockPos at) {
         BlockPos.MutableBlockPos cursor = at.mutable();
-        int searched = 0;
-        while (!(level.getBlockState(cursor).getBlock() instanceof ControlRodGuideBlock)) {
-            cursor.move(0, -1, 0);
-            if (++searched > ROD_SEARCH || !level.isLoaded(cursor)) {
-                return null;
-            }
-        }
-        BlockPos guide = cursor.immutable();
-        BlockPos floor = guide;
-        for (int i = 1; i <= ROD_SEARCH; i++) {
-            BlockPos below = guide.below(i);
-            if (!level.isLoaded(below) || level.getBlockState(below).getBlock() instanceof SteelVatBlock) {
-                floor = below;
+        Block target = level.getBlockState(at).getBlock();
+        boolean direct = target instanceof ControlRodBlock || target instanceof ControlRodGuideBlock;
+        BlockPos guide = null;
+        BlockPos floor = null;
+        for (int i = 0; i <= ROD_SEARCH && level.isLoaded(cursor); i++, cursor.move(0, -1, 0)) {
+            Block block = level.getBlockState(cursor).getBlock();
+            if (block instanceof ControlRodGuideBlock) {
+                guide = cursor.immutable();
+            } else if (block instanceof SteelVatBlock) {
+                floor = cursor.immutable();
+                if (guide == null && direct && level.getBlockEntity(cursor) instanceof SteelVatBlockEntity part) {
+                    SteelVatStructure.Shape shape = part.getShape();
+                    if (shape != null && shape.center().getY() == floor.getY()
+                            && shape.isInterior(at.getX() - shape.center().getX(), at.getZ() - shape.center().getZ())) {
+                        guide = floor.above(shape.height());
+                    }
+                }
                 break;
             }
         }
-        int cells = guide.getY() - floor.getY() - 1;
-        if (cells <= 0) {
-            return null;
+        if (guide == null || floor == null || guide.getY() <= floor.getY() + 1) {
+            return direct ? rodReading(0.0D) : null;
         }
+        int cells = guide.getY() - floor.getY() - 1;
         MovingControlRods moving = MovingControlRods.within(level,
                 new AABB(floor).minmax(new AABB(guide)).expandTowards(0.0D, ROD_SEARCH, 0.0D));
         double rodded = 0.0D;
@@ -249,7 +253,10 @@ public final class SystemProbe {
             cursor.set(guide.getX(), y, guide.getZ());
             rodded += level.getBlockState(cursor).getBlock() instanceof ControlRodBlock ? 1.0D : moving.at(cursor);
         }
-        double insertion = rodded / cells;
+        return rodReading(rodded / cells);
+    }
+
+    private static SystemReading rodReading(double insertion) {
         return SystemReading.builder(SystemKind.CONTROL_ROD)
                 .value(Channel.ROD_INSERTION, insertion * 100.0D, 100.0D)
                 .alarm(Alarm.RODS_OUT, insertion < 0.05D)
@@ -301,7 +308,10 @@ public final class SystemProbe {
                     column += level.getBlockState(cursor).getBlock() instanceof ControlRodBlock ? 1.0D
                             : moving.at(cursor);
                 }
-                if (!fuelled) {
+                cursor.set(center.getX() + dx, center.getY() + shape.height(), center.getZ() + dz);
+                Block lid = level.getBlockState(cursor).getBlock();
+                if (!fuelled && (column > 0.0D || lid instanceof ControlRodGuideBlock
+                        || lid instanceof ControlRodBlock || moving.plugs(cursor))) {
                     rodded += column;
                     channelCells += cells;
                 }

@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -26,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 
 public final class SourceCache {
 
@@ -144,8 +146,12 @@ public final class SourceCache {
                 }
             }
             if (RadiationConfig.itemSources()) {
-                IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos,
-                        entity.getBlockState(), entity, null);
+                IItemHandler handler;
+                if (entity instanceof RandomizableContainer container) {
+                    handler = container.getLootTable() == null ? new InvWrapper(container) : null;
+                } else {
+                    handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, entity.getBlockState(), entity, null);
+                }
                 if (handler != null) {
                     int slots = Math.min(handler.getSlots(), MAX_SCANNED_SLOTS);
                     for (int slot = 0; slot < slots; slot++) {

@@ -83,8 +83,6 @@ public class SmartPistonBlock extends DirectionalAxisKineticBlock implements IBE
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("sta.smart_piston.controls").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("sta.smart_piston.speed").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("sta.smart_piston.limit", SmartPistonBlockEntity.RATING).withStyle(ChatFormatting.GOLD));
     }
 

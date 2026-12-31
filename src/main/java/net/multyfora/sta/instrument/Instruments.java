@@ -4,11 +4,7 @@ import java.util.List;
 
 import net.multyfora.sta.SplittheAtom;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -24,14 +20,7 @@ public final class Instruments {
     public static final DeferredBlock<SystemLinkBlock> SYSTEM_LINK = SplittheAtom.BLOCKS.register("system_link",
             () -> new SystemLinkBlock(properties()));
 
-    public static final DeferredItem<BlockItem> SYSTEM_LINK_ITEM = SplittheAtom.ITEMS.registerItem("system_link",
-            properties -> new BlockItem(SYSTEM_LINK.get(), properties) {
-                @Override
-                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
-                        TooltipFlag flag) {
-                    tooltip.add(Component.translatable("sta.system_link.tooltip").withStyle(ChatFormatting.GRAY));
-                }
-            });
+    public static final DeferredItem<BlockItem> SYSTEM_LINK_ITEM = SplittheAtom.ITEMS.registerSimpleBlockItem(SYSTEM_LINK);
 
     public static final DeferredBlock<InstrumentBlock> READOUT_SCREEN = instrument("readout_screen",
             InstrumentType.SCREEN);

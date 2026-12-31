@@ -41,7 +41,8 @@ public record IrradiateHitAction(double gray, double skinGray, boolean recoverab
             return false;
         }
         if (ray.getEntity() instanceof ServerPlayer player && !RadiationProcessor.exempt(player)) {
-            RadiationRegistry.data(player).addAcuteDose(gray, Math.max(gray, skinGray));
+            double transmission = ProtectiveGear.transmission(player);
+            RadiationRegistry.data(player).addAcuteDose(gray * transmission, Math.max(gray, skinGray) * transmission);
             RadiationProcessor.process(player, 1L);
         }
         return !recoverable;

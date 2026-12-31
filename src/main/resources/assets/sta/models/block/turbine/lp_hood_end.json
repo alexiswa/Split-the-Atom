@@ -1,14 +1,14 @@
 {
-  "loader": "neoforge:obj",
-  "model": "sta:models/block/turbine/lp_hood_end.obj",
-  "flip_v": true,
-  "emissive_ambient": false,
-  "textures": {
-    "flat": "sta:block/turbine/lp_flat",
-    "inner": "sta:block/turbine/inner",
-    "flange": "sta:block/turbine/flange",
-    "rib": "sta:block/turbine/rib",
-    "end": "sta:block/turbine/lp_end",
-    "particle": "sta:block/turbine/shell"
-  }
+	"loader": "neoforge:obj",
+	"model": "sta:models/block/turbine/lp_hood_end.obj",
+	"flip_v": true,
+	"emissive_ambient": false,
+	"textures": {
+		"flat": "sta:block/turbine/lp_flat",
+		"inner": "sta:block/turbine/inner",
+		"flange": "sta:block/turbine/flange",
+		"rib": "sta:block/turbine/rib",
+		"end": "sta:block/turbine/lp_end",
+		"particle": "sta:block/turbine/shell"
+	}
 }

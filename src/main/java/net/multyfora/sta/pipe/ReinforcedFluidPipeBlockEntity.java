@@ -1,6 +1,5 @@
 package net.multyfora.sta.pipe;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import it.unimi.dsi.fastutil.HashCommon;
@@ -35,7 +34,6 @@ public class ReinforcedFluidPipeBlockEntity extends FluidPipeBlockEntity
 
     private double pressure = HeatTuning.AMBIENT_PRESSURE;
     private double temperature = HeatTuning.AMBIENT_TEMPERATURE;
-    private long scannedAt = -HeatTuning.PIPE_SCAN_INTERVAL;
     private int scanCooldown = HeatTuning.PIPE_SCAN_INTERVAL;
     private int exchangeCooldown = HeatTuning.PIPE_EXCHANGE_INTERVAL;
 
@@ -71,10 +69,7 @@ public class ReinforcedFluidPipeBlockEntity extends FluidPipeBlockEntity
         }
         if (--scanCooldown <= 0) {
             scanCooldown = HeatTuning.PIPE_SCAN_INTERVAL;
-            long time = level.getGameTime();
-            if (time - scannedAt >= HeatTuning.PIPE_SCAN_INTERVAL || time < scannedAt) {
-                scan(level);
-            }
+            scan(level);
         }
         if (--exchangeCooldown <= 0) {
             exchangeCooldown = HeatTuning.PIPE_EXCHANGE_INTERVAL;
@@ -137,18 +132,12 @@ public class ReinforcedFluidPipeBlockEntity extends FluidPipeBlockEntity
     }
 
     public void scan(ServerLevel level) {
-        List<BlockPos> network = new ArrayList<>();
-        PipePressure.Reading reading =
-                PipePressure.scan(level, worldPosition, HeatTuning.PIPE_SCAN_BUDGET, network);
-        long now = level.getGameTime();
-        scannedAt = now;
-        take(reading);
-        for (BlockPos pos : network) {
-            if (!pos.equals(worldPosition) && level.getBlockEntity(pos) instanceof ReinforcedFluidPipeBlockEntity pipe) {
-                pipe.scannedAt = now;
-                pipe.take(reading);
-            }
+        PipePressure.Reading reading = SteamNetwork.pressure(level, worldPosition);
+        if (reading == null) {
+            scanCooldown = 1;
+            return;
         }
+        take(reading);
     }
 
     private void take(PipePressure.Reading reading) {

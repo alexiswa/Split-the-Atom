@@ -1,4 +1,9 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "sta:steel_enabled"
+    }
+  ],
   "type": "create:mixing",
   "heat_requirement": "superheated",
   "ingredients": [

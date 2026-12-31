@@ -50,6 +50,7 @@ public final class StaClientConfig {
     public static final ModConfigSpec.BooleanValue RADIATION_CAMERA_SWAY;
     public static final ModConfigSpec.BooleanValue RADIATION_SICKNESS_AUDIO;
     public static final ModConfigSpec.BooleanValue RADIATION_ITEM_GLOW;
+    public static final ModConfigSpec.BooleanValue HAZMAT_FIRST_PERSON;
     public static final ModConfigSpec.BooleanValue GEIGER_HUD;
     public static final ModConfigSpec.DoubleValue GEIGER_VOLUME;
     public static final ModConfigSpec.EnumValue<Quality> QUALITY;
@@ -97,6 +98,7 @@ public final class StaClientConfig {
         RADIATION_ITEM_GLOW = builder
                 .comment("Give radioactive, irradiated and contaminated items a faint green glow and drifting motes in inventories and the hotbar.")
                 .define("itemGlow", true);
+        HAZMAT_FIRST_PERSON = builder.define("hazmatFirstPerson", true);
         GEIGER_HUD = builder
                 .comment("Show the Geiger counter's meter above the hotbar while one is switched on in a hand.")
                 .define("geigerHud", true);

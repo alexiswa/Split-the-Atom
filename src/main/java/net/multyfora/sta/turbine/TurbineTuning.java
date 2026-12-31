@@ -33,7 +33,6 @@ public final class TurbineTuning {
     public static final double CAPACITY_UPDATE_FRACTION = 0.03D;
 
     public static final int PORT_SCAN_INTERVAL = 10;
-    public static final int PORT_SCAN_BUDGET = 64;
     public static final int STRUCTURE_CHECK_INTERVAL = 40;
     public static final int SYNC_INTERVAL = 10;
     public static final int POWER_REPORT_TIMEOUT = 2;

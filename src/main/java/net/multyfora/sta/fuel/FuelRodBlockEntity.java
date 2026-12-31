@@ -146,8 +146,13 @@ public class FuelRodBlockEntity extends BlockEntity implements Measurable {
         activityStamp = now;
         if (activity > 0.0D) {
             irradiation = irradiation.irradiate(activity, ticks, now);
+            long lifeTicks = Burnup.lifeTicks();
+            if (lifeTicks == 0L) {
+                setChanged();
+                return;
+            }
             double fresh = activity / (ReactorTuning.enrichmentFactor(enrichment) * Burnup.fuelLeft(burnup));
-            setBurnup((float) (burnup + fresh * ticks / Burnup.LIFE_TICKS));
+            setBurnup((float) (burnup + fresh * ticks / lifeTicks));
         }
     }
 

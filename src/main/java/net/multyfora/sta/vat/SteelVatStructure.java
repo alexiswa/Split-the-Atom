@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.casing.CasingPaint;
 import net.multyfora.sta.reactor.ControlRodBlock;
 import net.multyfora.sta.reactor.MovingControlRods;
 
@@ -176,6 +177,25 @@ public final class SteelVatStructure {
         return level.getBlockState(pos).getBlock() instanceof SteelVatBlock;
     }
 
+    static boolean paint(Level level, Shape shape, CasingPaint paint) {
+        if (shape == null || !level.isLoaded(shape.center()) || !isVat(level, shape.center())
+                || level.getBlockState(shape.center()).getValue(CasingPaint.PAINT) == paint) {
+            return false;
+        }
+        int reach = shape.radius() + 1;
+        BlockPos min = shape.center().offset(-reach, 0, -reach);
+        BlockPos max = shape.center().offset(reach, shape.layers() - 1, reach);
+        if (!level.hasChunksAt(min, max)) {
+            return false;
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
+            if (shape.contains(pos) && isVat(level, pos)) {
+                level.setBlock(pos, level.getBlockState(pos).setValue(CasingPaint.PAINT, paint), Block.UPDATE_CLIENTS);
+            }
+        }
+        return true;
+    }
+
     static void rebuild(Level level, BlockPos start) {
         if (level.isClientSide || !level.isLoaded(start) || !isVat(level, start)) {
             return;
@@ -215,9 +235,12 @@ public final class SteelVatStructure {
         }
         VatNozzles nozzles = controller == null ? null : controller.getNozzles();
 
+        if (controller != null) {
+            controller.assign(shape, nozzles);
+        }
         for (BlockPos pos : members) {
             SteelVatBlockEntity part = vatAt(level, pos);
-            if (part != null) {
+            if (part != null && part != controller) {
                 boolean inside = shape != null && shape.contains(pos);
                 part.assign(inside ? shape : null, inside ? nozzles : null);
             }

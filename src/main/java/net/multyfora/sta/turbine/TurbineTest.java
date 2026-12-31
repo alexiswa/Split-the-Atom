@@ -1,17 +1,24 @@
 package net.multyfora.sta.turbine;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.simibubi.create.content.fluids.pipes.valve.FluidValveBlock;
+import com.simibubi.create.content.fluids.pump.PumpBlock;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
 
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.casing.CasingPaint;
 import net.multyfora.sta.fluid.StaFluids;
 import net.multyfora.sta.heat.HeatTuning;
 import net.multyfora.sta.heat.WaterPhysics;
+import net.multyfora.sta.pipe.ReinforcedFluidPipeBlockEntity;
+import net.multyfora.sta.pipe.SteamNetwork;
+import net.multyfora.sta.pipe.SteamVents;
 import net.multyfora.sta.tank.ReinforcedFluidTank;
 import net.multyfora.sta.tank.ReinforcedTankBlockEntity;
 
@@ -23,6 +30,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
@@ -85,6 +93,193 @@ public class TurbineTest {
         UseOnContext context = new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND,
                 player.getMainHandItem(), new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
         ((IWrenchable) state.getBlock()).onWrenched(state, context);
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void dyePaintsBothSectionsForOneItem(GameTestHelper helper) {
+        var chest = build(helper, CHEST, Direction.EAST, TurbineSize.COMPACT);
+        TurbineLayout layout = chest.layout();
+        BlockPos side = layout.casingCells().getFirst().pos();
+        var level = helper.getLevel();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack dye = new ItemStack(Items.BLUE_DYE, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, dye);
+        chest.fillFromInlet(120, true);
+        helper.assertTrue(chest.getBlockState().getValue(CasingPaint.PAINT) == CasingPaint.UNPAINTED,
+                "a new machine uses its original textures");
+        for (int click = 0; click < 2; click++) {
+            level.getBlockState(side).useItemOn(dye, level, player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(side.getCenter(), Direction.UP, side, false));
+        }
+        helper.assertTrue(dye.getCount() == 1, "only a change of color costs a dye");
+        for (int i = 0; i < layout.length(); i++) {
+            helper.assertTrue(level.getBlockState(layout.axial(i)).getValue(CasingPaint.PAINT) == CasingPaint.BLUE,
+                    "the entire turbine should be painted, including section " + i);
+        }
+        BlockPos port = layout.exhaustPort();
+        Player creative = helper.makeMockPlayer(GameType.CREATIVE);
+        creative.getAbilities().instabuild = true;
+        ItemStack red = new ItemStack(Items.RED_DYE);
+        creative.setItemInHand(InteractionHand.MAIN_HAND, red);
+        level.getBlockState(port).useItemOn(red, level, creative, InteractionHand.MAIN_HAND,
+                new BlockHitResult(port.getCenter(), Direction.DOWN, port, false));
+        helper.assertTrue(!red.isEmpty() && chest.getBlockState().getValue(CasingPaint.PAINT) == CasingPaint.RED,
+                "the port should recolor the turbine for free in creative");
+        helper.assertTrue(chest.isAssembled() && chest.steam().held() == 120, "painting preserves the steam path");
+        chest.disassemble();
+        helper.assertTrue(level.getBlockState(layout.axial(1)).getValue(CasingPaint.PAINT) == CasingPaint.UNPAINTED,
+                "loose blades should not keep the casing color");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x32x16", timeoutTicks = 500)
+    public static void separateTurbinesExpandTheSameSteamInSeries(GameTestHelper helper) {
+        var high = build(helper, new BlockPos(3, 20, 8), Direction.EAST, TurbineSize.HIGH_PRESSURE);
+        var low = build(helper, new BlockPos(8, 9, 8), Direction.WEST, TurbineSize.LOW_PRESSURE);
+        BlockPos exhaust = high.layout().exhaustPort();
+        for (int i = 1; i <= 3; i++) {
+            helper.getLevel().setBlockAndUpdate(exhaust.below(i), SplittheAtom.REINFORCED_FLUID_PIPE.get().defaultBlockState());
+        }
+        var supply = tank(helper, high.layout().inletPort().above());
+        var condenser = tank(helper, low.layout().exhaustPort().below());
+        long[] totals = { 0L, 0L };
+        helper.onEachTick(() -> {
+            totals[0] += holdSupply(supply, SUPPLY_KPA);
+            totals[1] += holdCondenser(condenser);
+        });
+        helper.runAfterDelay(400L, () -> {
+            TurbineSteamPath hp = high.steam();
+            TurbineSteamPath lp = low.steam();
+            helper.assertTrue(high.ports().exhaustStatus() == TurbinePorts.Status.CONNECTED
+                    && low.ports().inletStatus() == TurbinePorts.Status.CONNECTED, "both ports should see the steam line");
+            helper.assertTrue(hp.hpKw() > 0 && lp.lpKw() > 0 && hp.inletPressure() > lp.inletPressure()
+                    && lp.inletPressure() > lp.hoodPressure(), "both shafts should extract work as the pressure falls");
+            helper.assertTrue(hood(helper, high).getSpeed() != 0 && hood(helper, low).getSpeed() != 0,
+                    "both generators should spin");
+            helper.assertTrue(lp.inletQuality() > 0 && lp.inletQuality() < 1 && lp.inletKelvin() < hp.inletKelvin(),
+                    "wet exhaust must stay wet and cooler in the second chest");
+            TurbineSteamPath saved = new TurbineSteamPath();
+            saved.read(hp.write());
+            helper.assertTrue(saved.hoodQuality() == hp.hoodQuality() && saved.hoodKelvin() == hp.hoodKelvin(),
+                    "saving preserves the exhaust conditions");
+            helper.assertTrue(high.drainFromExhaust(100, false) == 0, "a pump cannot take the same exhaust twice");
+            long drawn = totals[0] - supply.getSteamAmount() - supply.vesselInventory().getFluidAmount();
+            long condensed = totals[1] + condenser.getSteamAmount() + condenser.vesselInventory().getFluidAmount();
+            helper.assertTrue(drawn > 10000 && drawn == condensed + hp.held() + lp.held(),
+                    "all " + drawn + " mB should be in the turbines or the collector, got "
+                            + (condensed + hp.held() + lp.held()));
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty16x32x16", timeoutTicks = 250)
+    public static void longSteamLineCachesAndReconnects(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var chest = build(helper, new BlockPos(1, 4, 3), Direction.EAST, TurbineSize.COMPACT);
+        BlockPos inlet = chest.layout().inletPort();
+        BlockPos start = inlet.above();
+        BlockState pipe = SplittheAtom.REINFORCED_FLUID_PIPE.get().defaultBlockState();
+        BlockPos end = start;
+        level.setBlockAndUpdate(start, pipe);
+        for (int layer = 0; layer < 12; layer++) {
+            if (layer > 0) {
+                level.setBlockAndUpdate(end.above(), pipe);
+                end = end.above(2);
+                level.setBlockAndUpdate(end, pipe);
+            }
+            for (int row = 0; row < 6; row++) {
+                if (row > 0) {
+                    Direction turn = layer % 2 == 0 ? Direction.SOUTH : Direction.NORTH;
+                    level.setBlockAndUpdate(end.relative(turn), pipe);
+                    end = end.relative(turn, 2);
+                    level.setBlockAndUpdate(end, pipe);
+                }
+                for (int i = 0; i < 13; i++) {
+                    end = end.relative(row % 2 == 0 ? Direction.EAST : Direction.WEST);
+                    level.setBlockAndUpdate(end, pipe);
+                }
+            }
+        }
+        BlockPos middle = start.above(11);
+        BlockPos branch = start.north(2);
+        level.setBlockAndUpdate(start.north(), pipe);
+        level.setBlockAndUpdate(branch, pipe);
+        for (int i = 1; i <= 10; i++) {
+            level.setBlockAndUpdate(branch.east(i), pipe);
+        }
+        BlockPos outlet = branch.east(10);
+        var boiler = tank(helper, end.above());
+        helper.onEachTick(() -> holdSupply(boiler, SUPPLY_KPA));
+        helper.runAfterDelay(60, () -> {
+            var route = SteamNetwork.port(level, inlet, Direction.UP, true);
+            helper.assertTrue(route != null && route.vessel(level) == boiler && chest.steam().held() > 0,
+                    "steam crosses 1079 pipes with no pumps");
+            helper.assertTrue(level.getBlockEntity(start) instanceof ReinforcedFluidPipeBlockEntity first
+                    && first.getPressure() > 6000, "pressure reaches the turbine end of the line");
+            var mouths = new ArrayList<SteamVents.Mouth>();
+            SteamVents.walk(level, boiler.getBlockPos().below(), Direction.DOWN, true, mouths);
+            helper.assertTrue(mouths.stream().anyMatch(mouth -> mouth.pos().equals(outlet)),
+                    "steam reaches the open end of a distant branch");
+            helper.assertTrue(route == SteamNetwork.port(level, inlet, Direction.UP, true),
+                    "unchanged lookups reuse the same route");
+            level.setBlockAndUpdate(middle, Blocks.STONE.defaultBlockState());
+            helper.assertTrue(!route.valid(), "breaking the middle invalidates the cached route immediately");
+        });
+        helper.runAfterDelay(75, () -> {
+            helper.assertTrue(chest.ports().supply(level) == null, "a break cuts the supply");
+            level.setBlockAndUpdate(middle, pipe);
+        });
+        helper.runAfterDelay(100, () -> {
+            helper.assertTrue(chest.ports().supply(level) != null, "the repaired line conducts steam again");
+            level.setBlockAndUpdate(outlet, AllBlocks.FLUID_PIPE.getDefaultState());
+        });
+        helper.runAfterDelay(160, () -> {
+            helper.assertTrue(level.getBlockState(outlet).isAir(), "a distant stock pipe bursts under pressure");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void interstageLineRespectsValveAndPumpDirection(GameTestHelper helper) {
+        var high = build(helper, new BlockPos(3, 18, 8), Direction.EAST, TurbineSize.HIGH_PRESSURE);
+        var low = build(helper, new BlockPos(8, 9, 8), Direction.WEST, TurbineSize.LOW_PRESSURE);
+        BlockPos link = high.layout().exhaustPort().below();
+        var level = helper.getLevel();
+        var supply = tank(helper, high.layout().inletPort().above());
+        helper.onEachTick(() -> holdSupply(supply, SUPPLY_KPA));
+        level.setBlockAndUpdate(link, AllBlocks.FLUID_VALVE.getDefaultState()
+                .setValue(FluidValveBlock.FACING, Direction.UP).setValue(FluidValveBlock.ENABLED, false));
+        helper.runAfterDelay(15L, () -> {
+            helper.assertTrue(!high.ports().feedsTurbine() && low.steam().held() == 0, "a shut valve isolates the inlet");
+            level.setBlockAndUpdate(link, AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(PumpBlock.FACING, Direction.UP));
+        });
+        helper.runAfterDelay(30L, () -> {
+            helper.assertTrue(!high.ports().feedsTurbine() && low.steam().held() == 0, "a reversed pump blocks flow");
+            level.setBlockAndUpdate(link, AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(PumpBlock.FACING, Direction.DOWN));
+        });
+        helper.runAfterDelay(45L, () -> {
+            helper.assertTrue(high.ports().feedsTurbine() && low.steam().held() > 0, "a forward pump passes steam");
+            level.setBlockAndUpdate(link, Blocks.STONE.defaultBlockState());
+        });
+        helper.runAfterDelay(48L, () -> {
+            helper.assertTrue(!high.ports().feedsTurbine() && high.steam().exhausted() == 0, "a broken link stops transfer");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty16x32x16", timeoutTicks = 700)
+    public static void blockedSecondTurbineStallsTheFirst(GameTestHelper helper) {
+        var high = build(helper, new BlockPos(3, 17, 8), Direction.EAST, TurbineSize.HIGH_PRESSURE);
+        var low = build(helper, new BlockPos(8, 9, 8), Direction.WEST, TurbineSize.LOW_PRESSURE);
+        var supply = tank(helper, high.layout().inletPort().above());
+        helper.getLevel().setBlockAndUpdate(low.layout().exhaustPort().below(), Blocks.STONE.defaultBlockState());
+        helper.onEachTick(() -> holdSupply(supply, SUPPLY_KPA));
+        helper.runAfterDelay(600L, () -> {
+            helper.assertTrue(low.steam().hood() > 0 && high.steam().hood() > 0, "adjacent ports pass exhaust");
+            helper.assertTrue(high.steam().hpFlow() == 0 && low.steam().lpFlow() == 0,
+                    "backpressure should stop both turbines");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "empty16x32x16")

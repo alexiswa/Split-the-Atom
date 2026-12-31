@@ -13,6 +13,7 @@ import com.simibubi.create.foundation.fluid.SmartFluidTank;
 import net.createmod.catnip.data.Pair;
 
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.casing.CasingPaint;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +51,8 @@ public class SteelVatBlock extends Block implements IBE<SteelVatBlockEntity>, IW
 
     public SteelVatBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(PORT, SteelVatStructure.Port.NONE)
+        registerDefaultState(stateDefinition.any().setValue(CasingPaint.PAINT, CasingPaint.UNPAINTED)
+                .setValue(PORT, SteelVatStructure.Port.NONE)
                 .setValue(FACING, Direction.NORTH).setValue(PART, SteelVatStructure.Part.WALL));
     }
 
@@ -76,7 +78,7 @@ public class SteelVatBlock extends Block implements IBE<SteelVatBlockEntity>, IW
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(PORT, FACING, PART);
+        builder.add(PORT, FACING, PART, CasingPaint.PAINT);
     }
 
     @Override
@@ -138,6 +140,11 @@ public class SteelVatBlock extends Block implements IBE<SteelVatBlockEntity>, IW
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
+        ItemInteractionResult dye = CasingPaint.use(stack, level, pos, player,
+                paint -> SteelVatStructure.paint(level, vat.getShape(), paint));
+        if (dye.consumesAction()) {
+            return dye;
+        }
         FluidStack before = vat.getTank().getFluid().copy();
         SoundEvent sound = null;
         if (emptyItemInto(level, player, hand, stack, vat)) {

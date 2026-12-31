@@ -1,7 +1,9 @@
 package net.multyfora.sta.turbine;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import org.joml.Quaternionf;
 
@@ -10,6 +12,7 @@ import com.simibubi.create.AllPartialModels;
 
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
+import net.multyfora.sta.casing.CasingPaint;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -22,16 +25,27 @@ public final class TurbinePieces {
     public static final PartialModel HP_STATOR = partial("block/turbine/hp_stator");
     public static final PartialModel LP_ROTOR = partial("block/turbine/lp_rotor");
     public static final PartialModel LP_STATOR = partial("block/turbine/lp_stator");
-    public static final PartialModel HP_SHELL = partial("block/turbine/hp_shell");
-    public static final PartialModel LP_SHELL = partial("block/turbine/lp_shell");
-    public static final PartialModel HP_CHEST_END = partial("block/turbine/hp_chest_end");
-    public static final PartialModel LP_CHEST_END = partial("block/turbine/lp_chest_end");
-    public static final PartialModel HP_HOOD_END = partial("block/turbine/hp_hood_end");
-    public static final PartialModel LP_HOOD_END = partial("block/turbine/lp_hood_end");
-    public static final PartialModel STEP_RING = partial("block/turbine/step_ring");
+    private static final Map<CasingPaint, Casing> CASINGS = new EnumMap<>(CasingPaint.class);
+    public static final List<PartialModel> OWN_MODELS;
 
-    public static final List<PartialModel> OWN_MODELS = List.of(HP_ROTOR, HP_STATOR, LP_ROTOR, LP_STATOR, HP_SHELL,
-            LP_SHELL, HP_CHEST_END, LP_CHEST_END, HP_HOOD_END, LP_HOOD_END, STEP_RING);
+    private record Casing(Piece hpShell, Piece lpShell, Piece hpChest, Piece lpChest, Piece hpHood, Piece lpHood,
+            Piece step) {
+    }
+
+    static {
+        List<PartialModel> models = new ArrayList<>(List.of(HP_ROTOR, HP_STATOR, LP_ROTOR, LP_STATOR));
+        for (CasingPaint paint : CasingPaint.values()) {
+            String path = "block/turbine/" + (paint == CasingPaint.UNPAINTED ? "" : paint.getSerializedName() + "/");
+            Casing casing = new Casing(fixed(partial(path + "hp_shell")), fixed(partial(path + "lp_shell")),
+                    fixed(partial(path + "hp_chest_end")), fixed(partial(path + "lp_chest_end")),
+                    fixed(partial(path + "hp_hood_end")), fixed(partial(path + "lp_hood_end")),
+                    fixed(partial(path + "step_ring")));
+            CASINGS.put(paint, casing);
+            models.addAll(List.of(casing.hpShell.model(), casing.lpShell.model(), casing.hpChest.model(),
+                    casing.lpChest.model(), casing.hpHood.model(), casing.lpHood.model(), casing.step.model()));
+        }
+        OWN_MODELS = List.copyOf(models);
+    }
 
     @FunctionalInterface
     public interface Placement {
@@ -52,9 +66,6 @@ public final class TurbinePieces {
     private static final Piece LP_ROTOR_PIECE = new Piece(LP_ROTOR, true, Placement.NONE);
     private static final Piece HP_STATOR_PIECE = fixed(HP_STATOR);
     private static final Piece LP_STATOR_PIECE = fixed(LP_STATOR);
-    private static final Piece HP_SHELL_PIECE = fixed(HP_SHELL);
-    private static final Piece LP_SHELL_PIECE = fixed(LP_SHELL);
-    private static final Piece STEP_RING_PIECE = fixed(STEP_RING);
     private static final Piece SHAFT_PIECE = new Piece(AllPartialModels.SHAFT, true,
             stack -> stack.center().rotateXDegrees(90.0F).uncenter());
 
@@ -72,9 +83,10 @@ public final class TurbinePieces {
         boolean wide = TurbineShapes.radiusAt(level, pos, flow) > TurbinePart.HP_ROTOR.bladeRadius();
         boolean steppedOut = assembled && part.blading()
                 && TurbineShapes.radiusAt(level, pos.relative(flow.getOpposite()), flow) < part.bladeRadius();
+        Casing casing = CASINGS.get(state.getValue(CasingPaint.PAINT));
         List<Piece> pieces = new ArrayList<>();
         switch (part) {
-            case STEAM_CHEST -> pieces.add(fixed(wide ? LP_CHEST_END : HP_CHEST_END));
+            case STEAM_CHEST -> pieces.add(wide ? casing.lpChest : casing.hpChest);
             case HP_VANES, LP_VANES -> {
                 pieces.add(SHAFT_PIECE);
                 pieces.add(wide ? LP_STATOR_PIECE : HP_STATOR_PIECE);
@@ -85,13 +97,13 @@ public final class TurbinePieces {
             }
             case EXHAUST_HOOD -> {
                 pieces.add(SHAFT_PIECE);
-                pieces.add(fixed(wide ? LP_HOOD_END : HP_HOOD_END));
+                pieces.add(wide ? casing.lpHood : casing.hpHood);
             }
         }
         if (assembled && part.blading()) {
-            pieces.add(wide ? LP_SHELL_PIECE : HP_SHELL_PIECE);
+            pieces.add(wide ? casing.lpShell : casing.hpShell);
             if (steppedOut) {
-                pieces.add(STEP_RING_PIECE);
+                pieces.add(casing.step);
             }
         }
         return pieces;

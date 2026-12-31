@@ -1,5 +1,8 @@
 package net.multyfora.sta.casing;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 import com.simibubi.create.CreateClient;
 import com.simibubi.create.content.decoration.encasing.EncasedCTBehaviour;
 import com.simibubi.create.foundation.block.connected.AllCTTypes;
@@ -35,26 +38,41 @@ public class SteelCasingClient {
 
     public static final ConnectedTextureBehaviour BEHAVIOUR = new EncasedCTBehaviour(CASING);
 
-    public static final CTSpriteShiftEntry REACTOR_CASING = connected("reactor_casing", "reactor_casing");
-    public static final CTSpriteShiftEntry REACTOR_GLASS = connected("reactor_glass_casing", "reactor_glass_casing");
-    private static final CTSpriteShiftEntry GLASS_HORIZONTAL = connected("reactor_glass_casing_horizontal",
-            "reactor_glass_casing_horizontal");
-    public static final CTSpriteShiftEntry REACTOR_TOP = connected("reactor_casing_top", "reactor_casing_top");
-    public static final CTSpriteShiftEntry REACTOR_BOTTOM = connected("reactor_casing_bottom", "reactor_casing_bottom");
-    private static final CTSpriteShiftEntry GUIDE_PORT_TOP = connected("reactor_casing", "reactor_casing_top");
-    private static final CTSpriteShiftEntry GUIDE_PORT_BOTTOM = connected("reactor_casing", "reactor_casing_bottom");
+    private static final Map<CasingPaint, VatTextures> VAT = new EnumMap<>(CasingPaint.class);
 
-    private static CTSpriteShiftEntry connected(String source, String target) {
+    private record VatTextures(CTSpriteShiftEntry side, CTSpriteShiftEntry glass, CTSpriteShiftEntry horizontal,
+            CTSpriteShiftEntry top, CTSpriteShiftEntry bottom, CTSpriteShiftEntry portTop, CTSpriteShiftEntry portBottom) {
+    }
+
+    static {
+        for (CasingPaint paint : CasingPaint.values()) {
+            VAT.put(paint, new VatTextures(
+                    connected(paint, "side", "reactor_casing", "reactor_casing"),
+                    connected(paint, "glass", "reactor_glass_casing", "reactor_glass_casing"),
+                    connected(paint, "glass_horizontal", "reactor_glass_casing_horizontal", "reactor_glass_casing_horizontal"),
+                    connected(paint, "top", "reactor_casing_top", "reactor_casing_top"),
+                    connected(paint, "bottom", "reactor_casing_bottom", "reactor_casing_bottom"),
+                    connected(paint, "top", "reactor_casing", "reactor_casing_top"),
+                    connected(paint, "bottom", "reactor_casing", "reactor_casing_bottom")));
+        }
+    }
+
+    private static CTSpriteShiftEntry connected(CasingPaint paint, String folder, String source, String target) {
+        String sheet = target + "_connected";
+        if (paint != CasingPaint.UNPAINTED) {
+            sheet = "reactor_casing/" + folder + "/" + sheet + "_" + paint.getSerializedName();
+        }
         return CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
                 ResourceLocation.fromNamespaceAndPath(SplittheAtom.MODID, "block/" + source),
-                ResourceLocation.fromNamespaceAndPath(SplittheAtom.MODID, "block/" + target + "_connected"));
+                ResourceLocation.fromNamespaceAndPath(SplittheAtom.MODID, "block/" + sheet));
     }
 
     private static class ReactorGlassCTBehaviour extends ConnectedTextureBehaviour.Base {
 
         @Override
         public CTSpriteShiftEntry getShift(BlockState state, Direction direction, @Nullable TextureAtlasSprite sprite) {
-            return direction.getAxis() == Direction.Axis.Y ? GLASS_HORIZONTAL : REACTOR_GLASS;
+            VatTextures textures = VAT.get(state.getValue(CasingPaint.PAINT));
+            return direction.getAxis() == Direction.Axis.Y ? textures.horizontal : textures.glass;
         }
     }
 
@@ -66,11 +84,12 @@ public class SteelCasingClient {
 
         @Override
         public CTSpriteShiftEntry getShift(BlockState state, Direction direction, @Nullable TextureAtlasSprite sprite) {
+            VatTextures textures = VAT.get(state.getValue(CasingPaint.PAINT));
             boolean guideOrPort = state.getBlock() instanceof ControlRodGuideBlock || hasRotatedCasing(state);
             return switch (direction) {
-                case UP -> guideOrPort ? GUIDE_PORT_TOP : REACTOR_TOP;
-                case DOWN -> guideOrPort ? GUIDE_PORT_BOTTOM : REACTOR_BOTTOM;
-                default -> REACTOR_CASING;
+                case UP -> guideOrPort ? textures.portTop : textures.top;
+                case DOWN -> guideOrPort ? textures.portBottom : textures.bottom;
+                default -> textures.side;
             };
         }
 

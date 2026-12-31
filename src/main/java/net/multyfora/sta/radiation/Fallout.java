@@ -77,7 +77,7 @@ public final class Fallout {
             double depth = Shielding.rayDepth(level, burst, chest);
             double dose = promptDoseAt(power, distance) * Shielding.transmission(depth, RadiationType.GAMMA);
             if (dose > 0.0D) {
-                RadiationRegistry.data(player).addAcuteDose(Mth.clamp(dose, 0.0D, 1000.0D));
+                RadiationRegistry.data(player).addAcuteDose(Mth.clamp(dose, 0.0D, 1000.0D) * ProtectiveGear.transmission(player));
                 hit++;
             }
         }
@@ -92,7 +92,7 @@ public final class Fallout {
                 double depth = Shielding.rayDepth(level, burst, chest);
                 double dose = promptDoseAt(power, distance) * Shielding.transmission(depth, RadiationType.GAMMA);
                 if (dose > 0.0D) {
-                    MobRadiationProcessor.dose(mob, Mth.clamp(dose, 0.0D, 1000.0D));
+                    MobRadiationProcessor.dose(mob, Mth.clamp(dose, 0.0D, 1000.0D) * ProtectiveGear.transmission(mob));
                     hit++;
                 }
             }

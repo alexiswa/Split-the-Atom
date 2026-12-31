@@ -214,6 +214,27 @@ tasks.register('copyDependencySources', Copy) {
     into(layout.buildDirectory.dir('dep-sources'))
 }
 
+var generateTurbinePaint = tasks.register("generateTurbinePaint", Sync) {
+    into layout.buildDirectory.dir("generated/turbinePaint")
+    def turbine = "assets/sta/models/block/turbine"
+    def colors = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+                  "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"]
+    colors.each { color ->
+        from("src/main/resources/$turbine") {
+            include "*_shell.json", "*_chest_end.json", "*_hood_end.json", "step_ring.json"
+            into "$turbine/$color"
+            filter { line ->
+                line.replaceAll(/sta:block\/turbine\/((?:hp|lp)_(?:flat|chest_end|end)|step_ring)"/) { match, texture ->
+                    "sta:block/turbine/$texture/${texture}_$color" + '"'
+                }
+            }
+        }
+    }
+}
+
+sourceSets.main.resources.srcDir generateTurbinePaint
+neoForge.ideSyncTask generateTurbinePaint
+
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [
             minecraft_version      : minecraft_version,

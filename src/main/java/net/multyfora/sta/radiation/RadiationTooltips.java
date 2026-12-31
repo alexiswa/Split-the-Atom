@@ -6,6 +6,7 @@ import net.multyfora.sta.SplittheAtom;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 
 import net.neoforged.api.distmarker.Dist;
@@ -22,6 +23,14 @@ public final class RadiationTooltips {
     @SubscribeEvent
     public static void onTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
+        if (stack.is(NetheriteHazmat.HOOD.get())) {
+            event.getToolTip().add(1, Component.translatable("tooltip.sta.built_in_goggles").withStyle(ChatFormatting.AQUA));
+        }
+        if (stack.getItem() instanceof ArmorItem armor && stack.is(ProtectiveGear.RAY_SHIELDING)) {
+            double protection = ProtectiveGear.rayReduction(armor.getEquipmentSlot()) * 100;
+            event.getToolTip().add(1, Component.translatable("tooltip.sta.ray_shielding",
+                    String.format(Locale.ROOT, "%.1f%%", protection)).withStyle(ChatFormatting.GOLD));
+        }
         float contamination = Contamination.get(stack);
         if (contamination > 0.0F) {
             event.getToolTip().add(1, Component.translatable("tooltip.sta.contamination",

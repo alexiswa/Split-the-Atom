@@ -1,12 +1,17 @@
 package net.multyfora.sta.vat;
 
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
+import net.multyfora.sta.reactor.ReactorHeatPipeBlock;
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.casing.CasingPaint;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.BlockHitResult;
@@ -29,6 +34,66 @@ import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 public class SteelVatTest {
 
     private static final BlockPos CENTER = new BlockPos(7, 2, 7);
+
+    @GameTest(template = "empty16x32x16")
+    public static void dyePaintsGlassSteelAndPortsWithoutDrainingTheVat(GameTestHelper helper) {
+        build(helper, CENTER, 2, 5, (dx, y, dz) -> (dx + dz + y) % 2 == 0);
+        BlockPos input = CENTER.offset(-3, 2, 0);
+        helper.runAfterDelay(5L, () -> {
+            var level = helper.getLevel();
+            var vat = vatAt(helper, CENTER);
+            handlerAt(helper, input).fill(new FluidStack(Fluids.WATER, 4000), FluidAction.EXECUTE);
+            Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+            ItemStack dye = new ItemStack(Items.LIGHT_BLUE_DYE, 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, dye);
+            for (BlockPos pos : new BlockPos[] { helper.absolutePos(input), helper.absolutePos(CENTER) }) {
+                level.getBlockState(pos).useItemOn(dye, level, player, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
+            }
+            helper.assertTrue(dye.getCount() == 1, "one dye covers the vat and reapplying it is free");
+            for (BlockPos pos : BlockPos.betweenClosed(CENTER.offset(-3, 0, -3), CENTER.offset(3, 4, 3))) {
+                if (helper.getBlockState(pos).getBlock() instanceof SteelVatBlock) {
+                    helper.assertTrue(helper.getBlockState(pos).getValue(CasingPaint.PAINT) == CasingPaint.LIGHT_BLUE,
+                            "the wall, floor, lid and ports should match at " + pos);
+                }
+            }
+            helper.assertTrue(vat.isFormed() && handlerAt(helper, input) != null && vat.getTank().getFluidAmount() == 4000,
+                    "the painted vat should keep its water and port");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty16x32x16", timeoutTicks = 120)
+    public static void pipesReconnectWhenTheVatReforms(GameTestHelper helper) {
+        BlockPos input = CENTER.offset(-3, 2, 0);
+        BlockPos hot = CENTER.offset(0, 1, 3);
+        BlockPos wall = CENTER.offset(2, 1, 0);
+        helper.setBlock(input, AllBlocks.FLUID_PIPE.getDefaultState());
+        helper.setBlock(input.north(), AllBlocks.FLUID_PIPE.getDefaultState());
+        helper.setBlock(input.south(), AllBlocks.FLUID_PIPE.getDefaultState());
+        helper.setBlock(hot, SplittheAtom.REACTOR_HEAT_PIPE.get());
+        build(helper, CENTER, 1, 4);
+        helper.runAfterDelay(15L, () -> {
+            checkPipes(helper, input, hot, true);
+            helper.setBlock(wall, Blocks.AIR);
+        });
+        helper.runAfterDelay(35L, () -> {
+            checkPipes(helper, input, hot, false);
+            helper.setBlock(wall, SplittheAtom.STEEL_VAT.get());
+        });
+        helper.runAfterDelay(60L, () -> {
+            checkPipes(helper, input, hot, true);
+            helper.succeed();
+        });
+    }
+
+    private static void checkPipes(GameTestHelper helper, BlockPos input, BlockPos hot, boolean connected) {
+        helper.assertTrue(FluidPipeBlock.isOpenAt(helper.getBlockState(input), Direction.EAST) == connected,
+                "fluid pipe connection should be " + connected);
+        var side = helper.getBlockState(hot).getValue(ReactorHeatPipeBlock.SIDES.get(Direction.NORTH));
+        helper.assertTrue((side == ReactorHeatPipeBlock.Side.NOZZLE) == connected,
+                "heat pipe connection should be " + connected);
+    }
 
     @GameTest(template = "empty16x32x16")
     public static void smallDiamondFormsAndFillsThroughItsPorts(GameTestHelper helper) {

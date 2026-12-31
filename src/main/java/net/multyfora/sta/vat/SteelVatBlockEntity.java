@@ -12,6 +12,7 @@ import com.simibubi.create.foundation.fluid.SmartFluidTank;
 
 import net.multyfora.sta.instrument.Measurable;
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.casing.CasingPaint;
 import net.multyfora.sta.StaAdvancements;
 import net.multyfora.sta.StaGoggles;
 import net.multyfora.sta.StaNbt;
@@ -265,13 +266,12 @@ public class SteelVatBlockEntity extends SmartBlockEntity implements IHaveGoggle
         int nextBevel = shape == null ? 0 : shape.bevel();
         int nextHeight = shape == null ? 0 : shape.height();
         boolean nextClosed = shape != null && shape.closed();
-        showPort(shape, layout);
-
         int capacity = leading ? shape.interiorBlocks() * FluidTankBlockEntity.getCapacityMultiplier() : 0;
         boolean changed = !Objects.equals(controller, nextController) || radius != nextRadius
                 || bevel != nextBevel || height != nextHeight || closed != nextClosed || tank.getCapacity() != capacity
                 || (!leading && !tank.isEmpty());
         if (!changed) {
+            showPort(shape, layout);
             return;
         }
 
@@ -310,6 +310,7 @@ public class SteelVatBlockEntity extends SmartBlockEntity implements IHaveGoggle
         if (level != null) {
             level.invalidateCapabilities(worldPosition);
         }
+        showPort(shape, layout);
         notifyUpdate();
     }
 
@@ -324,10 +325,17 @@ public class SteelVatBlockEntity extends SmartBlockEntity implements IHaveGoggle
             return;
         }
         BlockState shown = state.setValue(SteelVatBlock.PORT, port).setValue(SteelVatBlock.PART, partOf(shape));
+        if (shape != null && !worldPosition.equals(shape.center()) && level.isLoaded(shape.center())
+                && SteelVatStructure.isVat(level, shape.center())) {
+            shown = shown.setValue(CasingPaint.PAINT, level.getBlockState(shape.center()).getValue(CasingPaint.PAINT));
+        }
         if (port != SteelVatStructure.Port.NONE) {
             shown = shown.setValue(SteelVatBlock.FACING, VatNozzles.placed(shape, worldPosition).side());
         }
         if (shown != state) {
+            if (state.getValue(SteelVatBlock.PORT) != port) {
+                level.invalidateCapabilities(worldPosition);
+            }
             level.setBlock(worldPosition, shown, Block.UPDATE_ALL);
         }
     }
@@ -1368,12 +1376,27 @@ public class SteelVatBlockEntity extends SmartBlockEntity implements IHaveGoggle
         }
     }
 
-    public void relieve(double kPa) {
+    public double relieve(double kPa) {
         SteelVatBlockEntity vat = getControllerBE();
-        if (vat == null || vat.pressure <= kPa) {
-            return;
+        double target = Math.max(kPa, HeatTuning.AMBIENT_PRESSURE);
+        if (vat == null || !vat.closed || vat.pressure <= target) {
+            return 0.0D;
         }
-        vat.pressure = Math.max(kPa, HeatTuning.AMBIENT_PRESSURE);
+        double before = vat.pressure;
+        double boiling = WaterPhysics.boilingPointKelvin(target);
+        if (vat.holdsWater() && vat.temperature > boiling) {
+            double capacity = heatCapacity(vat.tank.getFluidAmount());
+            double latent = HeatTuning.PRESSURISER_FLASH_LATENT_HEAT;
+            int limit = (int) (MeltdownTuning.RELIEF_MB_PER_TICK * HeatTuning.PRESSURISER_INTERVAL);
+            int flash = Math.min(limit, (int) Math.ceil(capacity * (vat.temperature - boiling) / latent));
+            int drained = vat.tank.drain(flash, FluidAction.EXECUTE).getAmount();
+            if (!vat.tank.isEmpty()) {
+                vat.temperature = TankHeat.spendLatent(vat.temperature, capacity, drained, latent, boiling);
+            }
+        }
+        vat.pressure = Math.max(target, vat.vapourFloor());
+        vat.notifyUpdate();
+        return Math.max(0.0D, before - vat.pressure);
     }
 
     private void boilOff(ServerLevel level, double capacity) {

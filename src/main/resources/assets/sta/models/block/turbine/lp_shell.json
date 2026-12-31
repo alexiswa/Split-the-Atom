@@ -1,15 +1,15 @@
 {
-  "loader": "neoforge:obj",
-  "model": "sta:models/block/turbine/lp_shell.obj",
-  "flip_v": true,
-  "emissive_ambient": false,
-  "textures": {
-    "flat": "sta:block/turbine/lp_flat",
-    "inner": "sta:block/turbine/inner",
-    "frame": "sta:block/turbine/window_frame",
-    "glass": "sta:block/turbine/sight_glass",
-    "flange": "sta:block/turbine/flange",
-    "particle": "sta:block/turbine/shell"
-  },
-  "render_type": "minecraft:cutout"
+	"loader": "neoforge:obj",
+	"model": "sta:models/block/turbine/lp_shell.obj",
+	"flip_v": true,
+	"emissive_ambient": false,
+	"textures": {
+		"flat": "sta:block/turbine/lp_flat",
+		"inner": "sta:block/turbine/inner",
+		"frame": "sta:block/turbine/window_frame",
+		"glass": "sta:block/turbine/sight_glass",
+		"flange": "sta:block/turbine/flange",
+		"particle": "sta:block/turbine/shell"
+	},
+	"render_type": "minecraft:cutout"
 }

@@ -86,6 +86,7 @@ public class PressuriserBlockEntity extends KineticBlockEntity implements Measur
 
     private void step(ServerLevel server) {
         double before = pressure;
+        double previousVenting = venting;
         double target = getTargetPressure();
         if (pressure < target) {
             double gain = HeatTuning.PRESSURISER_GAIN * Math.abs(getSpeed()) / HeatTuning.PRESSURISER_REFERENCE_RPM;
@@ -121,8 +122,8 @@ public class PressuriserBlockEntity extends KineticBlockEntity implements Measur
         } else if (HeatPipeNetwork.isHeatPipe(server, port)) {
             for (BlockPos vatPos : HeatPipeNetwork.trace(server, List.of(port.immutable())).vats()) {
                 if (server.getBlockEntity(vatPos) instanceof SteelVatBlockEntity vat) {
-                    if (relieving) {
-                        vat.relieve(pressure);
+                    if (relieving || (previousVenting > 0.0D && pressure == target)) {
+                        venting = Math.max(venting, vat.relieve(pressure));
                     }
                     if (charging) {
                         vat.charge(pressure);
@@ -131,7 +132,7 @@ public class PressuriserBlockEntity extends KineticBlockEntity implements Measur
             }
         }
 
-        if (pressure != before) {
+        if (pressure != before || venting != previousVenting) {
             setChanged();
             sendData();
         }

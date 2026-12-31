@@ -216,7 +216,7 @@ public class TurbineSteamChestBlockEntity extends SmartBlockEntity implements IH
     }
 
     public int drainFromExhaust(int amount, boolean execute) {
-        return size == null ? 0 : steam.drainHood(amount, execute);
+        return size == null || ports.feedsTurbine() ? 0 : steam.drainHood(amount, execute);
     }
 
     @Override

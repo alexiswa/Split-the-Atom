@@ -3,7 +3,6 @@ package net.multyfora.sta.tank;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.content.fluids.tank.FluidTankCTBehaviour;
 import com.simibubi.create.foundation.block.connected.AllCTTypes;
 import com.simibubi.create.foundation.block.connected.CTModel;
@@ -37,7 +36,22 @@ public class ReinforcedTankModel extends CTModel {
             ResourceLocation.fromNamespaceAndPath("sta", "block/reinforced_fluid_tank_inner_connected"));
 
     public ReinforcedTankModel(BakedModel original) {
-        super(original, new FluidTankCTBehaviour(HULL_SHIFT, TOP_SHIFT, INNER_SHIFT));
+        super(original, new FluidTankCTBehaviour(HULL_SHIFT, TOP_SHIFT, INNER_SHIFT) {
+            @Override
+            public boolean connectsTo(BlockState state, BlockState other, BlockAndTintGetter level, BlockPos pos,
+                    BlockPos otherPos, Direction face) {
+                return state.getBlock() == other.getBlock() && connected(level, pos, otherPos);
+            }
+        });
+    }
+
+    private static boolean connected(BlockAndTintGetter level, BlockPos pos, BlockPos otherPos) {
+        if (!(level.getBlockEntity(pos) instanceof ReinforcedTankBlockEntity tank)
+                || !(level.getBlockEntity(otherPos) instanceof ReinforcedTankBlockEntity other)) {
+            return false;
+        }
+        BlockPos controller = tank.getController();
+        return controller != null && controller.equals(other.getController());
     }
 
     @Override
@@ -46,7 +60,7 @@ public class ReinforcedTankModel extends CTModel {
         builder = super.gatherModelData(builder, level, pos, state, data);
         boolean[] culled = new boolean[Direction.values().length];
         for (Direction direction : Iterate.horizontalDirections) {
-            culled[direction.ordinal()] = ConnectivityHandler.isConnected(level, pos, pos.relative(direction));
+            culled[direction.ordinal()] = connected(level, pos, pos.relative(direction));
         }
         return builder.with(CULL_PROPERTY, culled);
     }

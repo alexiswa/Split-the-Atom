@@ -96,9 +96,5 @@ public class NuclearBombItem extends BlockItem {
         }
         tooltip.add(Component.translatable("tooltip.sta.nuclear_bomb.size", tier.length(), tier.height(), tier.width())
                 .withStyle(ChatFormatting.GRAY));
-        if (!tier.isStand()) {
-            tooltip.add(Component.translatable("tooltip.sta.nuclear_bomb.needs_fuse").withStyle(ChatFormatting.RED));
-            tooltip.add(Component.translatable("tooltip.sta.nuclear_bomb.customise").withStyle(ChatFormatting.GRAY));
-        }
     }
 }

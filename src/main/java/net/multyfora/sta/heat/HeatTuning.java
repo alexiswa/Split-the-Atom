@@ -76,6 +76,7 @@ public final class HeatTuning {
     public static final double PUMP_REFERENCE_SPEED = 32.0D;
     public static final int TANK_STEAM_EXPANSION = 64;
     public static final double TANK_STEAM_PRESSURE_GAIN = 0.25D;
+    public static final double PRESSURISER_FLASH_LATENT_HEAT = 2257.0D;
     public static final int PRESSURISER_INTERVAL = 20;
     public static final double PRESSURISER_GAIN = 200.0D;
     public static final double PRESSURISER_MAX_PRESSURE = 20000.0D;

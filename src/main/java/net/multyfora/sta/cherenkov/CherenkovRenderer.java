@@ -179,6 +179,9 @@ public final class CherenkovRenderer {
                 && stage != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             return;
         }
+        if (event.getCamera().getClass().getName().equals("net.mehvahdjukaar.moonlight.core.client.DummyCamera")) {
+            return;
+        }
         boolean shaderPack = BurstRenderTypes.isExternalShaderPackActive();
         if (!copyStage && (stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) != shaderPack) {
             return;

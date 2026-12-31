@@ -7,6 +7,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 
 import com.simibubi.create.content.fluids.FluidPropagator;
@@ -19,6 +20,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 
 import net.multyfora.sta.instrument.Measurable;
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.pipe.SteamNetwork;
 
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.jetbrains.annotations.Nullable;
@@ -161,6 +163,7 @@ public class IndustrialPumpBlockEntity extends KineticBlockEntity implements Mea
     @Override
     protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(compound, registries, clientPacket);
+        ResourceLocation previous = filterFluid;
         filterFluid = null;
         if (compound.contains("FilterFluid", Tag.TAG_STRING))
             try {
@@ -168,6 +171,9 @@ public class IndustrialPumpBlockEntity extends KineticBlockEntity implements Mea
             } catch (Exception e) {
                 filterFluid = null;
             }
+        if (level != null && !Objects.equals(previous, filterFluid)) {
+            SteamNetwork.changed(level, worldPosition);
+        }
     }
 
     @Override
@@ -205,6 +211,7 @@ public class IndustrialPumpBlockEntity extends KineticBlockEntity implements Mea
                 display = new ItemStack(bucket);
         }
         filter.setFilter(display);
+        SteamNetwork.changed(level, worldPosition);
     }
 
     protected void distributePressureTo(Direction side) {

@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -96,6 +97,40 @@ public class InstrumentTest {
             helper.assertTrue(fuel != null && fuel.kind() == SystemKind.FUEL_ROD, "no fuel rod reading");
             helper.assertTrue(fuel.active(Alarm.FUEL_OK) && !fuel.active(Alarm.FUEL_SPENT), "fresh fuel is good");
             helper.assertTrue(fuel.value(Channel.ENRICHMENT) > 0.0F, "fuel has an enrichment");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void emptyFuelPositionsDoNotDiluteControlRodInsertion(GameTestHelper helper) {
+        BlockPos centre = new BlockPos(7, 1, 7);
+        PlantBuilder plant = new PlantBuilder(helper.getLevel(), helper.absolutePos(centre));
+        plant.vat(1, 5, Blocks.AIR.defaultBlockState());
+        for (int y = 1; y <= 4; y++) {
+            helper.setBlock(centre.above(y), SplittheAtom.CONTROL_ROD.get());
+        }
+        helper.runAfterDelay(30L, () -> {
+            SystemReading reactor = probe(helper, centre.offset(2, 2, 0));
+            helper.assertTrue(reactor != null && reactor.value(Channel.ROD_INSERTION) == 100.0F,
+                    "fully inserted control rods should read 100% without fuel");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void linksRecogniseRodsBelowTheGuideAndOutsideAVat(GameTestHelper helper) {
+        BlockPos centre = new BlockPos(7, 1, 7);
+        PlantBuilder plant = new PlantBuilder(helper.getLevel(), helper.absolutePos(centre));
+        plant.vat(1, 5, Blocks.AIR.defaultBlockState());
+        SystemLinkBlockEntity inside = link(helper, centre.above(3));
+        helper.setBlock(centre.above(2), SplittheAtom.CONTROL_ROD.get());
+        helper.setBlock(new BlockPos(2, 1, 2), SplittheAtom.CONTROL_ROD.get());
+        SystemLinkBlockEntity loose = link(helper, new BlockPos(2, 2, 2));
+        helper.runAfterDelay(30L, () -> {
+            helper.assertTrue(loose.reading() != null && loose.reading().kind() == SystemKind.CONTROL_ROD,
+                    "a loose rod must not become an area monitor");
+            helper.assertTrue(inside.reading() != null && inside.reading().kind() == SystemKind.CONTROL_ROD
+                    && inside.reading().value(Channel.ROD_INSERTION) == 50.0F, "expected two of four cells inserted");
             helper.succeed();
         });
     }

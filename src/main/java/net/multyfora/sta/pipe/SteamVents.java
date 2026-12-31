@@ -35,6 +35,13 @@ public final class SteamVents {
     }
 
     public static void walk(ServerLevel level, BlockPos start, Direction entry, boolean steamSpace, List<Mouth> mouths) {
+        if (steamSpace) {
+            SteamNetwork.Route route = SteamNetwork.route(level, start, entry, false);
+            if (route != null) {
+                route.vent(level, mouths);
+            }
+            return;
+        }
         Set<BlockPos> visited = new HashSet<>();
         Deque<Step> frontier = new ArrayDeque<>();
         frontier.addLast(new Step(start, entry, 0.0D));
@@ -49,8 +56,7 @@ public final class SteamVents {
             BlockState state = level.getBlockState(step.pos());
             List<Direction> sides = pipeConnections(level, step.pos());
             if (!sides.contains(step.entry().getOpposite())
-                    || PipePressure.isClosedValve(state) || !PipePressure.pointsAlong(state, step.entry())
-                    || steamSpace && !PipePressure.admitsSteam(level, step.pos())) {
+                    || PipePressure.isClosedValve(state) || !PipePressure.pointsAlong(state, step.entry())) {
                 continue;
             }
             double drive = Math.max(step.drive(), outwardDriveAlong(level, step.pos(), step.entry()));
@@ -66,11 +72,11 @@ public final class SteamVents {
                     }
                     continue;
                 }
-                if (!steamSpace && drive < HeatTuning.PUMP_MINIMUM_SPEED) {
+                if (drive < HeatTuning.PUMP_MINIMUM_SPEED) {
                     continue;
                 }
                 if (FluidPropagator.isOpenEnd(level, step.pos(), side)) {
-                    add(mouths, new Mouth(step.pos(), side, drive, steamSpace));
+                    add(mouths, new Mouth(step.pos(), side, drive, false));
                 }
             }
         }
@@ -134,7 +140,7 @@ public final class SteamVents {
         }
     }
 
-    private static void add(List<Mouth> mouths, Mouth mouth) {
+    static void add(List<Mouth> mouths, Mouth mouth) {
         for (int i = 0; i < mouths.size(); i++) {
             Mouth existing = mouths.get(i);
             if (existing.pos().equals(mouth.pos()) && existing.face() == mouth.face()) {

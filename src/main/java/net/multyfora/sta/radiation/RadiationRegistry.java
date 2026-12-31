@@ -116,6 +116,7 @@ public final class RadiationRegistry {
     }
 
     public static void register(IEventBus modEventBus) {
+        NetheriteHazmat.register(modEventBus);
         ARMOR_MATERIALS.register(modEventBus);
         Irradiation.COMPONENTS.register(modEventBus);
         ATTACHMENTS.register(modEventBus);
@@ -130,6 +131,7 @@ public final class RadiationRegistry {
         output.accept(HAZMAT_SUIT.get());
         output.accept(HAZMAT_TROUSERS.get());
         output.accept(HAZMAT_BOOTS.get());
+        NetheriteHazmat.addToTab(output);
         output.accept(DIAGNOSTIC_KIT.get());
         output.accept(DECON_SOAP.get());
         output.accept(POTASSIUM_IODIDE.get());

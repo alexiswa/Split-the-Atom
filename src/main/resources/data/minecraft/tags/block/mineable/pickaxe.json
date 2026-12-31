@@ -88,6 +88,7 @@
     "sta:small_pegmatite_bricks",
     "sta:raw_uranium_block",
     "sta:raw_fluorite_block",
-    "sta:raw_zirconium_block"
+    "sta:raw_zirconium_block",
+    "sta:netherite_hazmat_backtank"
   ]
 }
