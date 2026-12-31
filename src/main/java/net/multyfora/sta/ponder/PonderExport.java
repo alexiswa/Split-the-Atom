@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,15 +19,19 @@ import java.util.function.Consumer;
 
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import com.simibubi.create.AllBlocks;
 
 import net.multyfora.sta.PlantBuilder;
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.pump.IndustrialPumpBlock;
+import net.multyfora.sta.turbine.TurbinePortBlock;
 
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -34,6 +39,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -264,6 +270,7 @@ public final class PonderExport {
             sizeX = Math.max(sizeX, end);
             sizeZ = Math.max(sizeZ, end);
         }
+        connectPipes(level, sizeX, layout.sizeY(), sizeZ);
         StructureTemplate template = new StructureTemplate();
         template.fillFromWorld(level, ORIGIN, new Vec3i(sizeX, layout.sizeY(), sizeZ), false, null);
         CompoundTag tag = template.save(new CompoundTag());
@@ -277,6 +284,41 @@ public final class PonderExport {
         }
         if (JOBS.isEmpty()) {
             source.sendSuccess(() -> Component.literal("Ponder export finished"), false);
+        }
+    }
+
+    private static void connectPipes(ServerLevel level, int width, int height, int depth) {
+        for (BlockPos pos : BlockPos.betweenClosed(ORIGIN, ORIGIN.offset(width - 1, height - 1, depth - 1))) {
+            BlockState pipe = level.getBlockState(pos);
+            if (!pipe.is(SplittheAtom.REINFORCED_FLUID_PIPE.get())) {
+                continue;
+            }
+            EnumSet<Direction> ends = EnumSet.noneOf(Direction.class);
+            for (Direction side : Direction.values()) {
+                BlockState adjacent = level.getBlockState(pos.relative(side));
+                if (adjacent.is(pipe.getBlock()) || adjacent.is(SplittheAtom.REINFORCED_TANK.get())
+                        || AllBlocks.FLUID_TANK.has(adjacent) || adjacent.is(SplittheAtom.CONDENSER.get())
+                        || (adjacent.is(SplittheAtom.INDUSTRIAL_PUMP.get())
+                                && adjacent.getValue(IndustrialPumpBlock.FACING).getAxis() == side.getAxis())
+                        || adjacent.is(SplittheAtom.COOLING_TOWER_BASIN.get())
+                        || adjacent.is(SplittheAtom.COOLING_TOWER_SPRAY.get())
+                        || (adjacent.is(SplittheAtom.TURBINE_STEAM_INLET.get())
+                                && adjacent.getValue(TurbinePortBlock.OPENING) == side.getOpposite())) {
+                    ends.add(side);
+                }
+            }
+            if (ends.size() == 1) {
+                ends.add(ends.iterator().next().getOpposite());
+            }
+            if (ends.size() == 2) {
+                BlockState connected = pipe;
+                for (Direction side : Direction.values()) {
+                    connected = connected.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side), ends.contains(side));
+                }
+                if (pipe != connected) {
+                    level.setBlock(pos, connected, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
         }
     }
 

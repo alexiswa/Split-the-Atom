@@ -37,7 +37,8 @@ public final class GeneratorPieces {
 
     private static final Piece SHAFT = new Piece(AllPartialModels.SHAFT, true, ALONG);
 
-    private record Set(List<Piece> single, List<Piece> front, List<Piece> middle, List<Piece> back) {
+    private record Set(List<Piece> single, List<Piece> front, List<Piece> middle, List<Piece> back,
+            PartialModel foot, PartialModel pad) {
     }
 
     public static final List<PartialModel> OWN_MODELS = new ArrayList<>();
@@ -59,7 +60,8 @@ public final class GeneratorPieces {
                     List.of(new Piece(single, false, AS_BUILT), new Piece(rotorSingle, true, AS_BUILT), SHAFT),
                     List.of(new Piece(end, false, AS_BUILT), new Piece(rotorEnd, true, AS_BUILT), SHAFT),
                     List.of(new Piece(body, false, AS_BUILT), new Piece(rotor, true, AS_BUILT)),
-                    List.of(new Piece(end, false, TURNED), new Piece(rotorEnd, true, TURNED), SHAFT)));
+                    List.of(new Piece(end, false, TURNED), new Piece(rotorEnd, true, TURNED), SHAFT),
+                    partial(name + "_foot"), partial(name + "_pad")));
         }
     }
 
@@ -85,13 +87,22 @@ public final class GeneratorPieces {
         };
     }
 
+    static PartialModel foot(BlockState state) {
+        Set set = SETS.get(state.getValue(GeneratorBlock.CORE));
+        return state.getValue(GeneratorBlock.AXIS) == Direction.Axis.Y ? set.pad() : set.foot();
+    }
+
     public static Quaternionf facing(Direction.Axis axis) {
-        return Axis.YP.rotationDegrees(axis == Direction.Axis.X ? 90.0F : 0.0F);
+        return switch (axis) {
+            case X -> Axis.YP.rotationDegrees(90);
+            case Y -> Axis.XP.rotationDegrees(-90);
+            case Z -> new Quaternionf();
+        };
     }
 
     public static List<BlockPos> lightSamples(BlockPos pos, BlockState state) {
         int reach = state.getValue(GeneratorBlock.CORE).width() / 2 + 1;
-        Direction.Axis axis = state.getValue(GeneratorBlock.HORIZONTAL_AXIS);
+        Direction.Axis axis = state.getValue(GeneratorBlock.AXIS);
         List<BlockPos> samples = new ArrayList<>();
         samples.add(pos);
         for (Direction side : Direction.values()) {

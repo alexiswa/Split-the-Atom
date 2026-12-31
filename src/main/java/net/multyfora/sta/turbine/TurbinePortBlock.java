@@ -1,17 +1,19 @@
 package net.multyfora.sta.turbine;
 
-import java.util.Map;
-
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.vat.NozzleWrench;
 
+import net.createmod.catnip.math.VoxelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -29,6 +31,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -38,52 +41,47 @@ public class TurbinePortBlock extends Block implements IBE<TurbinePortBlockEntit
         IProxyHoveringInformation {
 
     public enum Role {
-        INLET(Direction.UP),
-        EXHAUST(Direction.DOWN);
-
-        private final Direction opening;
-
-        Role(Direction opening) {
-            this.opening = opening;
-        }
-
-        public Direction opening() {
-            return opening;
-        }
+        INLET, EXHAUST
     }
 
+    public static final DirectionProperty OPENING = DirectionProperty.create("opening");
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
-    private static final VoxelShape INLET_BODY = Shapes.or(box(2, 0, 2, 14, 2, 14), box(3, 2, 3, 13, 16, 13));
-    private static final Map<Direction, VoxelShape> INLET_SHAPES = Map.of(
-            Direction.EAST, Shapes.or(INLET_BODY, box(13, 2, 5, 16, 7, 11)),
-            Direction.WEST, Shapes.or(INLET_BODY, box(0, 2, 5, 3, 7, 11)),
-            Direction.SOUTH, Shapes.or(INLET_BODY, box(5, 2, 13, 11, 7, 16)),
-            Direction.NORTH, Shapes.or(INLET_BODY, box(5, 2, 0, 11, 7, 3)));
+    private static final VoxelShaper UPPER_INLET = VoxelShaper.forHorizontal(Shapes.or(
+            box(2, 0, 2, 14, 2, 14), box(3, 2, 3, 13, 16, 13), box(13, 2, 5, 16, 7, 11)), Direction.EAST);
     private static final VoxelShape EXHAUST_SHAPE = Shapes.or(box(2, 14, 2, 14, 16, 14), box(2, 10, 2, 14, 12, 14),
             box(3, 0, 3, 13, 14, 13));
+
+    private static final VoxelShaper EXHAUST = VoxelShaper.forDirectional(EXHAUST_SHAPE, Direction.DOWN);
+    private static final VoxelShaper SIDE_INLET = VoxelShaper.forHorizontal(Shapes.or(
+            box(2, 2, 14, 14, 14, 16), box(3, 3, 0, 13, 13, 14), box(13, 5, 9, 16, 11, 14)), Direction.NORTH);
+    private static final VoxelShaper LOWER_INLET = VoxelShaper.forHorizontal(Shapes.or(
+            box(2, 14, 2, 14, 16, 14), box(3, 0, 3, 13, 14, 13), box(13, 9, 5, 16, 14, 11)), Direction.EAST);
 
     private final Role role;
 
     public TurbinePortBlock(Role role, Properties properties) {
         super(properties);
         this.role = role;
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.EAST));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.EAST)
+                .setValue(OPENING, role == Role.INLET ? Direction.UP : Direction.DOWN));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, OPENING);
     }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)))
+                .setValue(OPENING, rotation.rotate(state.getValue(OPENING)));
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return state.setValue(FACING, mirror.mirror(state.getValue(FACING)))
+                .setValue(OPENING, mirror.mirror(state.getValue(OPENING)));
     }
 
     @Override
@@ -97,12 +95,26 @@ public class TurbinePortBlock extends Block implements IBE<TurbinePortBlockEntit
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return role == Role.INLET ? INLET_SHAPES.get(state.getValue(FACING)) : EXHAUST_SHAPE;
+        Direction opening = state.getValue(OPENING);
+        if (role == Role.EXHAUST) {
+            return EXHAUST.get(opening);
+        }
+        return switch (opening) {
+            case UP -> UPPER_INLET.get(state.getValue(FACING));
+            case DOWN -> LOWER_INLET.get(state.getValue(FACING));
+            default -> SIDE_INLET.get(opening);
+        };
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+        return TurbineStructure.dye(stack, level, pos, player);
     }
 
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-        return InteractionResult.PASS;
+        return NozzleWrench.use(state, context);
     }
 
     @Override

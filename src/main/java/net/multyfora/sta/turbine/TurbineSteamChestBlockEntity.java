@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class TurbineSteamChestBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, TurbineComponent {
 
+    private static final String KEY_MOUNTS = "PortMounts";
     private static final String KEY_PARTS = "Parts";
     private static final String KEY_CASING = "CasingUsed";
     private static final String KEY_STEAM = "Steam";
@@ -35,6 +36,7 @@ public class TurbineSteamChestBlockEntity extends SmartBlockEntity implements IH
     private List<TurbinePart> parts = List.of();
     @Nullable
     private TurbineSize size;
+    private TurbineLayout.Mounts mounts = TurbineLayout.Mounts.DEFAULT;
     private int casingUsed;
     private final TurbineSteamPath steam = new TurbineSteamPath();
     private final TurbinePorts ports = new TurbinePorts();
@@ -70,7 +72,7 @@ public class TurbineSteamChestBlockEntity extends SmartBlockEntity implements IH
 
     @Nullable
     public TurbineLayout layout() {
-        return size == null ? null : new TurbineLayout(worldPosition, flow(), parts);
+        return size == null ? null : new TurbineLayout(worldPosition, flow(), parts, mounts);
     }
 
     public TurbineSteamPath steam() {
@@ -86,11 +88,19 @@ public class TurbineSteamChestBlockEntity extends SmartBlockEntity implements IH
     }
 
     public void takeLayout(TurbineLayout layout, int casingUsed) {
+        mounts = layout.mounts();
         parts = layout.parts();
         size = layout.size();
         this.casingUsed = casingUsed;
         steam.clear();
         ports.forget();
+        notifyUpdate();
+    }
+
+    void updateMounts(TurbineLayout.Mounts mounts) {
+        this.mounts = mounts;
+        ports.forget();
+        syncCooldown = 0;
         notifyUpdate();
     }
 
@@ -189,13 +199,13 @@ public class TurbineSteamChestBlockEntity extends SmartBlockEntity implements IH
             level.setBlock(cell.pos(), SplittheAtom.TURBINE_CASING.get().defaultBlockState()
                     .setValue(TurbineCasingBlock.FACING, cell.towardAxis()), Block.UPDATE_ALL);
         }
-        return portStands(layout.inletPort(), TurbinePortBlock.Role.INLET)
-                && portStands(layout.exhaustPort(), TurbinePortBlock.Role.EXHAUST);
+        return portStands(layout.inletPort(), layout.inletOpening(), TurbinePortBlock.Role.INLET)
+                && portStands(layout.exhaustPort(), layout.exhaustOpening(), TurbinePortBlock.Role.EXHAUST);
     }
 
-    private boolean portStands(BlockPos pos, TurbinePortBlock.Role role) {
+    private boolean portStands(BlockPos pos, Direction opening, TurbinePortBlock.Role role) {
         return !level.isLoaded(pos) || level.getBlockState(pos).getBlock() instanceof TurbinePortBlock port
-                && port.role() == role;
+                && port.role() == role && level.getBlockState(pos).getValue(TurbinePortBlock.OPENING) == opening;
     }
 
     public int fillFromInlet(int amount, boolean execute) {
@@ -206,7 +216,7 @@ public class TurbineSteamChestBlockEntity extends SmartBlockEntity implements IH
     }
 
     public int drainFromExhaust(int amount, boolean execute) {
-        return size == null ? 0 : steam.drainHood(amount, execute);
+        return size == null || ports.feedsTurbine() ? 0 : steam.drainHood(amount, execute);
     }
 
     @Override
@@ -252,6 +262,7 @@ public class TurbineSteamChestBlockEntity extends SmartBlockEntity implements IH
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         if (size != null) {
+            tag.put(KEY_MOUNTS, mounts.write());
             tag.put(KEY_PARTS, layout().writeParts());
             tag.putInt(KEY_CASING, casingUsed);
         }
@@ -264,6 +275,7 @@ public class TurbineSteamChestBlockEntity extends SmartBlockEntity implements IH
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
+        mounts = TurbineLayout.Mounts.read(tag.getCompound(KEY_MOUNTS), flow());
         parts = tag.contains(KEY_PARTS) ? TurbineLayout.readParts(tag.getByteArray(KEY_PARTS)) : List.of();
         size = parts.size() >= 3 ? TurbineSize.of(parts) : null;
         casingUsed = tag.getInt(KEY_CASING);

@@ -58,16 +58,15 @@ final class RadiationScenes {
         scene.idle(10);
         scene.world().showSection(drums, Direction.DOWN);
         scene.idle(20);
-        PonderFx.line(scene, "Uranium, and everything made from it, gives off radiation you can neither see nor feel. "
-                        + "These filled Nuclear Waste Drums are strong sources")
+        PonderFx.line(scene, "These filled drums emit invisible radiation. Use a Geiger Counter to find the source")
                 .key().at(drum).show();
-        PonderFx.line(scene, "Radiation is measured in Gy (gray), the dose your body takes in. Gy/h is how fast it "
-                        + "builds up")
+        PonderFx.line(scene, "Gy measures the dose you have received. Gy/h measures how quickly it builds up")
                 .at(drum).show();
         PonderFx.line(scene, "An hour here is a radiation hour: just 50 seconds of play. Every Gy/h in this mod builds "
                         + "up that fast")
                 .key().color(PonderPalette.RED).at(drum).show();
 
+        PonderFx.view(scene, -9, 19);
         ElementLink<EntityElement> person = stand(scene, util.vector().of(3.5, 1, 2.5), 90);
         scene.idle(15);
         Vec3 head = util.vector().of(3.5, 2.6, 2.5);
@@ -89,13 +88,14 @@ final class RadiationScenes {
         Vec3 far = util.vector().of(6.5, 1, 2.5);
         scene.world().modifyEntity(person, e -> e.setPos(far));
         scene.idle(10);
-        PonderFx.line(scene, "The rate falls with the square of the distance: twice as far, a quarter as much")
+        PonderFx.line(scene, "Double your distance from a single source and the dose rate drops to a quarter")
                 .key().at(util.vector().of(6.5, 2.6, 2.5)).show();
         reading(scene, util.vector().of(6.5, 2.6, 2.5), "Five blocks away: about 2 mGy/h, still Hazardous",
                 PonderPalette.OUTPUT);
 
         scene.overlay().showControls(util.vector().of(6.5, 2.6, 2.5), Pointing.DOWN, 70)
                 .withItem(new ItemStack(RadiationRegistry.DOSIMETER.get()));
+        PonderFx.view(scene, 25, 35);
         PonderFx.line(scene, "A Dosimeter adds up the total dose you have taken. Hold right-click to read it, "
                         + "and sneak while holding right-click to clear it")
                 .key().at(util.vector().of(6.5, 2.6, 2.5)).show();
@@ -125,10 +125,11 @@ final class RadiationScenes {
         reading(scene, person, "Three drums, six blocks away, nothing in between: about 1.4 mGy/h, Hazardous",
                 PonderPalette.RED);
 
-        PonderFx.line(scene, "Every block between you and a source soaks some of it up")
+        PonderFx.line(scene, "Keep the distance fixed and change only the material between the drums and the stand")
                 .key().at(util.vector().topOf(util.grid().at(4, 2, 2))).show();
 
         scene.world().setBlocks(wall, Blocks.STONE.defaultBlockState(), false);
+        PonderFx.view(scene, -7, 24);
         scene.world().showSection(wall, Direction.DOWN);
         scene.idle(15);
         reading(scene, person, "One block of stone cuts it to a quarter: about 0.35 mGy/h, Elevated", PonderPalette.OUTPUT);
@@ -139,9 +140,10 @@ final class RadiationScenes {
 
         scene.world().setBlocks(wall, Blocks.IRON_BLOCK.defaultBlockState(), true);
         scene.idle(15);
-        reading(scene, person, "Metal blocks stop the most: about 0.07 mGy/h", PonderPalette.GREEN);
+        reading(scene, person, "Replace the concrete with iron. The reading drops to about 0.07 mGy/h", PonderPalette.GREEN);
 
         scene.world().setBlocks(wall2, Blocks.IRON_BLOCK.defaultBlockState(), false);
+        PonderFx.view(scene, 20, 43);
         scene.world().showSection(wall2, Direction.DOWN);
         scene.idle(15);
         reading(scene, person, "Each extra block cuts it again by the same share. Two blocks of iron: a few µGy/h, Low",
@@ -153,6 +155,7 @@ final class RadiationScenes {
         PonderFx.line(scene, "Neutrons, from a Neutron Initiator or an open running core, get through shielding more easily than "
                         + "other radiation").color(PonderPalette.RED)
                 .at(util.vector().topOf(util.grid().at(4, 2, 2))).show();
+        PonderFx.view(scene, -19, 38);
         PonderFx.line(scene, "Slabs, stairs, walls, doors and bars only count for part of a block")
                 .at(util.vector().topOf(util.grid().at(4, 2, 2))).show();
         PonderFx.line(scene, "Chests and machines don't shield what they hold: stored uranium radiates through them")
@@ -183,8 +186,8 @@ final class RadiationScenes {
         PonderFx.line(scene, "A fresh Fuel Rod is only mildly radioactive, safe enough to carry")
                 .key().at(util.vector().blockSurface(fresh, Direction.WEST)).show();
 
-        PonderFx.line(scene, "A rod burns up over about 30 days of running, darkening as it goes. Spent rods then "
-                        + "have to come out of the core")
+        PonderFx.line(scene, "At full output a rod lasts about 30 Minecraft days. Its colour darkens as the fuel "
+                        + "burns up")
                 .at(util.vector().blockSurface(fresh, Direction.WEST)).show();
         scene.effects().emitParticles(util.vector().centerOf(fresh), scene.effects()
                 .particleEmitterWithinBlockSpace(PonderFx.CHERENKOV, new Vec3(0, 0.02, 0)), 1.5F, 320);
@@ -197,14 +200,17 @@ final class RadiationScenes {
                         + "times that. Minutes beside it can kill")
                 .color(PonderPalette.RED).at(util.vector().topOf(fresh)).show();
 
+        PonderFx.view(scene, 19, 50);
         scene.world().showSection(util.select().position(stored), Direction.DOWN);
         scene.idle(20);
         scene.world().showSection(pool, Direction.DOWN);
         scene.idle(15);
         scene.effects().emitParticles(util.vector().of(6.5, 2.9, 3.5), scene.effects()
                 .particleEmitterWithinBlockSpace(PonderFx.CHERENKOV, new Vec3(0, 0.02, 0)), 1.0F, 900);
-        PonderFx.line(scene, "Store spent rods away from people, under water or behind thick stone, while they cool")
+        PonderFx.line(scene, "Move spent rods away from work areas. Cover them with water or surround them with "
+                        + "thick stone")
                 .key().at(util.vector().topOf(util.grid().at(6, 2, 3))).show();
+        PonderFx.view(scene, -19, 39);
         PonderFx.line(scene, "Water shields a little over half as well as stone, block for block, so make the pool deep")
                 .at(util.vector().topOf(util.grid().at(5, 2, 2))).show();
         PonderFx.line(scene, "The fiercest part fades over about half an hour of play. A weaker part lingers for a "
@@ -233,19 +239,21 @@ final class RadiationScenes {
                 .key().at(front).show();
         scene.overlay().showControls(front, Pointing.DOWN, 60).rightClick()
                 .withItem(new ItemStack(SplittheAtom.NUCLEAR_WASTE.get(), 64));
-        PonderFx.line(scene, "Right-click with waste to fill a drum, sneak to pour in all you carry. An empty hand takes "
-                        + "a stack back out. Hoppers and Funnels work too")
+        PonderFx.line(scene, "Right-click a drum to add waste. Sneak while filling to transfer as much as it can "
+                        + "hold")
                 .at(front).show();
         PonderFx.line(scene, "The steel wall holds back most of the radiation, but a full drum is still Hazardous to "
                         + "stand next to")
                 .color(PonderPalette.RED).at(front).show();
 
+        PonderFx.view(scene, -8, 42);
         scene.world().showSection(bunker, Direction.DOWN);
         scene.idle(20);
-        PonderFx.line(scene, "Keep them in a bunker of thick concrete or metal, away from where you work")
+        PonderFx.line(scene, "Build thick shielding around the drums, away from busy parts of the base")
                 .key().at(util.vector().topOf(util.grid().at(2, 4, 1))).show();
         Selection cut = util.select().fromTo(1, 1, 1, 1, 4, 4).add(util.select().fromTo(1, 1, 1, 4, 4, 1))
                 .add(util.select().fromTo(1, 4, 1, 4, 4, 4)).substract(drums);
+        PonderFx.view(scene, -41, 25);
         scene.world().hideSection(cut, Direction.UP);
         scene.idle(25);
 
@@ -282,10 +290,10 @@ final class RadiationScenes {
         scene.idle(20);
         scene.effects().emitParticles(util.vector().of(2.5, 3.5, 2.5), scene.effects()
                 .particleEmitterWithinBlockSpace(ParticleTypes.ASH, new Vec3(0, -0.02, 0)), 6, 200);
-        PonderFx.line(scene, "Outdoors after a bomb, or near a burst drum, fallout dust settles on whatever you wear "
-                        + "and on your skin, and you breathe it in")
+        PonderFx.line(scene, "Fallout settles on clothing and skin. A burst waste drum can spread dust too")
                 .key().at(head).show();
 
+        PonderFx.view(scene, -14, 21);
         scene.world().modifyEntity(person, e -> {
             ArmorStand stand = (ArmorStand) e;
             stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(RadiationRegistry.HAZMAT_HOOD.get()));
@@ -297,12 +305,12 @@ final class RadiationScenes {
         PonderFx.line(scene, "A full set of Hazmat gear catches almost all of that dust, and the Hazmat Hood filters the "
                         + "air you breathe. Other armour catches about half")
                 .key().color(PonderPalette.GREEN).at(head).show();
-        PonderFx.line(scene, "Hazmat does nothing against radiation from sources like spent fuel or waste drums. "
-                        + "Only distance and shielding help there")
+        PonderFx.line(scene, "Hazmat gear catches dust. Use distance and shielding for radiation from nearby sources")
                 .color(PonderPalette.RED).at(head).show();
-        PonderFx.line(scene, "Dust caught on the suit stays on it and keeps dosing you until it is washed off")
+        PonderFx.line(scene, "Captured dust keeps irradiating you. Wash the suit before storing it")
                 .at(head).show();
 
+        PonderFx.view(scene, 30, 43);
         Vec3 shower = util.vector().of(4.5, 0.2, 1.5);
         scene.world().modifyEntity(person, e -> e.setPos(shower));
         scene.idle(15);
@@ -322,6 +330,7 @@ final class RadiationScenes {
                         + "coming down")
                 .at(wet).show();
 
+        PonderFx.view(scene, -29, 29);
         Vec3 kit = util.vector().of(2.5, 2.0, 3.5);
         scene.overlay().showControls(kit, Pointing.DOWN, 80)
                 .withItem(new ItemStack(RadiationRegistry.DIAGNOSTIC_KIT.get()));

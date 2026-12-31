@@ -224,7 +224,7 @@ public class SableAssemblyTest {
         }
         BlockPos from = new BlockPos(4, 2, 4);
         BlockState block = SplittheAtom.ELECTRIC_GENERATOR.get().defaultBlockState()
-                .setValue(GeneratorBlock.HORIZONTAL_AXIS, Axis.X);
+                .setValue(GeneratorBlock.AXIS, Axis.X);
         for (BlockPos pos : BlockPos.betweenClosed(from, from.offset(1, 2, 2))) {
             helper.setBlock(pos, block);
         }

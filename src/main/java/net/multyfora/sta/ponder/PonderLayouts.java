@@ -164,15 +164,16 @@ public final class PonderLayouts {
                 })
                 .then(40, b -> {
                     reactorLoop(b);
-                    for (int y = 4; y <= 11; y++) {
+                    for (int y = 4; y <= 12; y++) {
                         b.pipe(9, y, 4);
                     }
                     for (int z = 5; z <= 10; z++) {
-                        b.pipe(9, 11, z);
+                        b.pipe(9, 12, z);
                     }
+                    b.pipe(8, 12, 10);
                     b.set(2, 7, 10, shaft(Direction.Axis.X));
                     box(b, 0, 7, 10, 1, 7, 10, SplittheAtom.ELECTRIC_GENERATOR.get().defaultBlockState()
-                            .setValue(GeneratorBlock.HORIZONTAL_AXIS, Direction.Axis.X));
+                            .setValue(GeneratorBlock.AXIS, Direction.Axis.X));
                     b.pipe(4, 1, 10);
                     b.pump(5, 1, 10, Direction.EAST, Direction.SOUTH);
                     for (int x = 6; x <= 8; x++) {
@@ -362,7 +363,7 @@ public final class PonderLayouts {
                     box(b, 5, 1, 5, 5, 2, 5, AllBlocks.METAL_GIRDER.getDefaultState());
                     b.set(10, 6, 4, shaft(Direction.Axis.X));
                     box(b, 11, 6, 4, 12, 6, 4, SplittheAtom.ELECTRIC_GENERATOR.get().defaultBlockState()
-                            .setValue(GeneratorBlock.HORIZONTAL_AXIS, Direction.Axis.X));
+                            .setValue(GeneratorBlock.AXIS, Direction.Axis.X));
                     box(b, 12, 1, 4, 12, 5, 4, AllBlocks.METAL_GIRDER.getDefaultState());
                 })
                 .then(40, b -> {
@@ -511,7 +512,7 @@ public final class PonderLayouts {
 
     private static void electric() {
         BlockState generator = SplittheAtom.ELECTRIC_GENERATOR.get().defaultBlockState()
-                .setValue(GeneratorBlock.HORIZONTAL_AXIS, Direction.Axis.X);
+                .setValue(GeneratorBlock.AXIS, Direction.Axis.X);
         BlockState accumulator = SplittheAtom.ACCUMULATOR.get().defaultBlockState();
 
         PonderExport.add(PonderExport.layout("electric_generator/basics", 11, 5, 9)
@@ -710,23 +711,23 @@ public final class PonderLayouts {
         PonderExport.add(PonderExport.layout("centrifuge/enrichment", 7, 3, 5)
                 .build(b -> {
                     for (int x = 1; x <= 5; x++) {
-                        b.set(x, 0, 2, cog(Direction.Axis.Y));
+                        b.set(x, 1, 2, cog(Direction.Axis.Y));
                     }
                     for (int x = 1; x <= 5; x += 2) {
-                        b.set(x, 1, 2, SplittheAtom.BASIC_CENTRIFUGE.get().defaultBlockState()
+                        b.set(x, 2, 2, SplittheAtom.BASIC_CENTRIFUGE.get().defaultBlockState()
                                 .setValue(BasicCentrifugeBlock.FACING, Direction.NORTH));
                     }
                 }));
 
         PonderExport.add(PonderExport.layout("centrifuge/basics", 5, 4, 5)
                 .build(b -> {
-                    b.set(2, 0, 2, cog(Direction.Axis.Y));
-                    b.set(3, 0, 3, largeCog(Direction.Axis.Y));
-                    b.set(2, 1, 2, SplittheAtom.BASIC_CENTRIFUGE.get().defaultBlockState()
+                    b.set(2, 1, 2, cog(Direction.Axis.Y));
+                    b.set(3, 1, 3, largeCog(Direction.Axis.Y));
+                    b.set(2, 2, 2, SplittheAtom.BASIC_CENTRIFUGE.get().defaultBlockState()
                             .setValue(BasicCentrifugeBlock.FACING, Direction.NORTH));
-                    b.set(3, 2, 2, Blocks.CHEST.defaultBlockState());
-                    b.set(3, 1, 2, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.WEST));
-                    b.set(1, 1, 2, AllBlocks.ANDESITE_FUNNEL.getDefaultState()
+                    b.set(3, 3, 2, Blocks.CHEST.defaultBlockState());
+                    b.set(3, 2, 2, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.WEST));
+                    b.set(1, 2, 2, AllBlocks.ANDESITE_FUNNEL.getDefaultState()
                             .setValue(BlockStateProperties.FACING, Direction.WEST)
                             .setValue(FunnelBlock.EXTRACTING, true));
                 }));

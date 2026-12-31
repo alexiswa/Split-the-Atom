@@ -1,7 +1,30 @@
 {
   "variants": {
-    "": {
+    "opening=up": {
+      "model": "sta:block/turbine/steam_exhaust",
+      "x": 180
+    },
+    "opening=down": {
       "model": "sta:block/turbine/steam_exhaust"
+    },
+    "opening=north": {
+      "model": "sta:block/turbine/steam_exhaust",
+      "x": 270
+    },
+    "opening=east": {
+      "model": "sta:block/turbine/steam_exhaust",
+      "x": 270,
+      "y": 90
+    },
+    "opening=south": {
+      "model": "sta:block/turbine/steam_exhaust",
+      "x": 270,
+      "y": 180
+    },
+    "opening=west": {
+      "model": "sta:block/turbine/steam_exhaust",
+      "x": 270,
+      "y": 270
     }
   }
 }

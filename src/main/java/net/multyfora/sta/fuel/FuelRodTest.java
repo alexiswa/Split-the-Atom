@@ -51,10 +51,19 @@ public class FuelRodTest {
     public static void rodsBurnUpOverTheirLife(GameTestHelper helper) {
         placeRod(helper, BOTTOM);
         FuelRodBlockEntity rod = (FuelRodBlockEntity) helper.getBlockEntity(BOTTOM);
-        rod.irradiate(1.0D, Burnup.LIFE_TICKS / 2L);
+        long lifeTicks = Burnup.lifeTicks();
+        if (lifeTicks == 0L) {
+            rod.setBurnup(0.25F);
+            rod.irradiate(0.75D, 30L * 24000L);
+            helper.assertTrue(rod.getBurnup() == 0.25F, "infinite life should preserve existing burnup");
+            helper.assertTrue(rod.getIrradiation().longLived() > 0.0F, "infinite fuel should still become radioactive");
+            helper.succeed();
+            return;
+        }
+        rod.irradiate(1.0D, lifeTicks / 2L);
         helper.assertTrue(Math.abs(rod.getBurnup() - 0.5F) < 1.0E-3F, "half a life should burn half, reading "
                 + rod.getBurnup());
-        rod.irradiate(Burnup.fuelLeft(rod.getBurnup()), Burnup.LIFE_TICKS / 2L);
+        rod.irradiate(Burnup.fuelLeft(rod.getBurnup()), lifeTicks / 2L);
         helper.assertTrue(rod.getBurnup() == 1.0F, "a full life should deplete the rod, reading " + rod.getBurnup());
         helper.assertTrue(Burnup.tint(1.0F) != Burnup.tint(0.0F), "a depleted rod should be darker");
 

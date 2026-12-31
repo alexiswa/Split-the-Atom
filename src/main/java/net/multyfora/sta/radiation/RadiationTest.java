@@ -1,32 +1,54 @@
 package net.multyfora.sta.radiation;
 
+import net.multyfora.sta.compat.curios.CuriosGeiger;
 import net.multyfora.sta.SplittheAtom;
 import net.multyfora.sta.nuke.NukeEffects;
 
 import com.mojang.authlib.GameProfile;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.AllDataComponents;
+import com.simibubi.create.AllEnchantments;
 import com.simibubi.create.AllEntityTypes;
+import com.simibubi.create.AllItems;
+import com.simibubi.create.content.equipment.armor.BacktankBlock;
+import com.simibubi.create.content.equipment.armor.BacktankBlockEntity;
+import com.simibubi.create.content.equipment.armor.BacktankUtil;
+import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
+import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
 import com.simibubi.create.api.equipment.potatoCannon.PotatoCannonProjectileType;
 import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -135,6 +157,37 @@ public class RadiationTest {
                 }
             }
         }
+    }
+
+    @GameTest(template = TEMPLATE, batch = "radiationRespawn")
+    public static void radiationAfterDeath(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var rule = level.getGameRules().getRule(RadiationRegistry.KEEP_RADIATION);
+        boolean original = rule.get();
+        try {
+            Patient patient = new Patient(level);
+            PlayerRadiation before = dosed(patient, 8.0D);
+            before.body.failure = 1.0D;
+            rule.set(false, level.getServer());
+            Patient cleared = new Patient(level);
+            cleared.restoreFrom(patient, false);
+            helper.assertTrue(RadiationRegistry.data(cleared).pristine(), "Death should clear radiation");
+
+            rule.set(true, level.getServer());
+            Patient respawned = new Patient(level);
+            respawned.restoreFrom(patient, false);
+            PlayerRadiation after = RadiationRegistry.data(respawned);
+            helper.assertTrue(after.lifetime == 4.0D && after.skinDose == 4.0D && after.recentDose(24) == 4.0D,
+                    "Death should halve body, skin and recent doses");
+            RadiationProcessor.process(respawned, after, 20L, new ExposureReading());
+            helper.assertTrue(respawned.isAlive() && !after.body.dead(), "Respawn inherited lethal failure");
+            Patient again = new Patient(level);
+            again.restoreFrom(respawned, false);
+            helper.assertTrue(RadiationRegistry.data(again).lifetime == 2.0D, "Second death should halve dose again");
+        } finally {
+            rule.set(original, level.getServer());
+        }
+        helper.succeed();
     }
 
     @GameTest(template = TEMPLATE, batch = "radiation1")
@@ -342,6 +395,31 @@ public class RadiationTest {
     }
 
     @GameTest(template = TEMPLATE, batch = "radiation10")
+    public static void equippedContainersStillEmitRadiation(GameTestHelper helper) {
+        ServerPlayer player = survivor(helper, new Vec3(8, 2, 8));
+        var equipped = CuriosGeiger.equipped(player);
+        if (ModList.get().isLoaded("curios")) {
+            helper.assertTrue(equipped != null && equipped.getSlots() > 0, "no equipped slots");
+            var id = ResourceLocation.fromNamespaceAndPath("backpacks", "backpack");
+            ItemStack bag = new ItemStack(BuiltInRegistries.ITEM.getOptional(id)
+                    .orElse(RadiationRegistry.GEIGER_COUNTER.get()));
+            bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(
+                    new ItemStack(SplittheAtom.NUCLEAR_WASTE.get()))));
+            int slot = 0;
+            while (slot < equipped.getSlots() && !equipped.isItemValid(slot, bag)) {
+                slot++;
+            }
+            helper.assertTrue(slot < equipped.getSlots(), "no compatible Curios slot");
+            equipped.setStackInSlot(slot, bag);
+            helper.assertTrue(!RadiationExposure.carriedBy(player, true).isEmpty(), "no dose to wearer");
+            helper.assertTrue(!RadiationExposure.carriedBy(player, false).isEmpty(), "no external emission");
+            equipped.setStackInSlot(slot, ItemStack.EMPTY);
+            helper.assertTrue(RadiationExposure.carriedBy(player, true).isEmpty(), "unequipped items still emit");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = "radiation10")
     public static void items_aShulkerBoxShieldsWhatItHolds(GameTestHelper helper) {
         ServerPlayer player = survivor(helper, new Vec3(8, 2, 8));
         player.getInventory().setItem(3, new ItemStack(SplittheAtom.NUCLEAR_WASTE.get()));
@@ -353,6 +431,19 @@ public class RadiationTest {
         player.getInventory().setItem(3, box);
         double boxed = RadiationExposure.measure(player).carried;
         helper.assertTrue(boxed > 0.0D && boxed < loose * 0.6D, "loose " + loose + ", boxed " + boxed);
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = "radiation11")
+    public static void radiationScansLeaveUnopenedLootAlone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(6, 2, 6);
+        helper.setBlock(pos, Blocks.CHEST);
+        ChestBlockEntity chest = (ChestBlockEntity) helper.getBlockEntity(pos);
+        chest.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 42L);
+        SourceCache.clear();
+        ServerLevel level = helper.getLevel();
+        SourceCache.blockEntities(level, level.getChunkAt(helper.absolutePos(pos)));
+        helper.assertTrue(chest.getLootTable() != null, "a scan unpacked the chest");
         helper.succeed();
     }
 
@@ -526,6 +617,93 @@ public class RadiationTest {
         helper.assertTrue(Math.abs(helmeted.internal - open.internal) < 1.0E-9D, "an iron helmet is not a respirator");
         helper.assertTrue(sealed.lifetime > open.lifetime * 0.9D, "a suit does not stop gamma rays");
         helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = "radiation_netherite")
+    public static void netheriteHazmatShieldsRaysWithoutMaskingTheDetector(GameTestHelper helper) {
+        ServerPlayer player = survivor(helper, new Vec3(8, 2, 8));
+        player.setItemSlot(EquipmentSlot.CHEST, NetheriteHazmat.SUIT.toStack());
+        helper.assertTrue(Math.abs(ProtectiveGear.transmission(player) - 0.601D) < 1.0E-6D,
+                "a chestplate only shields its share");
+        player.setItemSlot(EquipmentSlot.HEAD, NetheriteHazmat.HOOD.toStack());
+        player.setItemSlot(EquipmentSlot.LEGS, NetheriteHazmat.TROUSERS.toStack());
+        player.setItemSlot(EquipmentSlot.FEET, NetheriteHazmat.BOOTS.toStack());
+        helper.assertTrue(ProtectiveGear.sealedPieces(player) == 4
+                && ProtectiveGear.inhalation(player.getItemBySlot(EquipmentSlot.HEAD)) < 0.1D, "suit must be sealed");
+        for (var piece : List.of(NetheriteHazmat.HOOD.get(), NetheriteHazmat.SUIT.get(),
+                NetheriteHazmat.TROUSERS.get(), NetheriteHazmat.BOOTS.get())) {
+            helper.assertTrue(piece.getMaterial().is(ArmorMaterials.NETHERITE), "expected netherite armor stats");
+        }
+        ExposureReading field = new ExposureReading();
+        field.world = 2;
+        field.carried = 1;
+        field.fallout = 1;
+        field.skin = 2;
+        PlayerRadiation data = RadiationRegistry.data(player);
+        data.internal = 1;
+        RadiationProcessor.process(player, data, 20, field);
+        double inside = RadiationConfig.internalCoeff();
+        helper.assertTrue(Math.abs(data.doseRate - inside - 0.2D) < 1.0E-6D, "only incoming rays are attenuated");
+        helper.assertTrue(Math.abs(data.skinRate - inside - 0.3D) < 1.0E-6D, "skin dose must be shielded too");
+        helper.assertTrue(data.ambientRate == 6, "detector must still read the ambient field");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = "radiation_netherite_tank")
+    public static void netheriteSuitChargesKeepsItsIdentityAndPowersTools(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ItemStack tank = AllItems.NETHERITE_BACKTANK.asStack();
+        tank.enchant(level.holderOrThrow(AllEnchantments.CAPACITY), 2);
+        int start = BacktankUtil.maxAir(tank) / 2;
+        tank.set(AllDataComponents.BACKTANK_AIR, start);
+        SmithingRecipeInput input = new SmithingRecipeInput(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE),
+                tank, RadiationRegistry.HAZMAT_SUIT.toStack());
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, level).orElseThrow();
+        ItemStack suit = recipe.value().assemble(input, level.registryAccess());
+        helper.assertTrue(suit.is(NetheriteHazmat.SUIT.get()) && BacktankUtil.getAir(suit) == start,
+                "smithing must keep stored pressure");
+        suit.setDamageValue(12);
+        ServerPlayer player = survivor(helper, new Vec3(8, 2, 8));
+        BlockPos pos = helper.absolutePos(new BlockPos(5, 2, 5));
+        var block = NetheriteHazmat.TANK.get();
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        player.setItemInHand(InteractionHand.MAIN_HAND, suit);
+        BlockHitResult hit = new BlockHitResult(pos.getBottomCenter(), Direction.UP, pos.below(), false);
+        suit.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        var state = level.getBlockState(pos);
+        helper.assertTrue(state.is(block) && suit.isEmpty(), "using the suit must place the tank");
+        helper.assertTrue(NetheriteHazmat.SUIT.get().getBlock() == AllBlocks.NETHERITE_BACKTANK.get(),
+                "the worn backtank must render without the hanging jacket");
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            var turned = state.setValue(BacktankBlock.HORIZONTAL_FACING, facing);
+            Vec3 center = pos.getCenter();
+            Vec3 outside = center.relative(facing, 1);
+            var dial = turned.getShape(level, pos).clip(outside, center, pos);
+            helper.assertTrue(dial != null && dial.getLocation().distanceTo(center) == 0.5D,
+                    "the dial must be selectable on the " + facing + " side");
+        }
+        BacktankBlockEntity be = (BacktankBlockEntity) level.getBlockEntity(pos);
+        level.setBlockAndUpdate(pos.above(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(CreativeMotorBlock.FACING, Direction.DOWN));
+        ((CreativeMotorBlockEntity) level.getBlockEntity(pos.above())).generatedSpeed.setValue(64);
+        helper.runAfterDelay(10, () -> {
+            int charged = be.getAirLevel();
+            helper.assertTrue(charged > start, "shaft did not charge the suit");
+            ItemStack pickedUp = block.getCloneItemStack(level, pos, state);
+            var drops = Block.getDrops(state, level, pos, be, player, new ItemStack(Items.NETHERITE_PICKAXE));
+            helper.assertTrue(drops.size() == 1, "expected one chestplate");
+            for (ItemStack recovered : List.of(pickedUp, drops.getFirst())) {
+                helper.assertTrue(recovered.is(NetheriteHazmat.SUIT.get()) && BacktankUtil.getAir(recovered) == charged
+                        && BacktankUtil.maxAir(recovered) == BacktankUtil.maxAir(tank)
+                        && recovered.getDamageValue() == 12, "charging lost the suit, air, capacity, or durability");
+            }
+            level.removeBlock(pos.above(), false);
+            level.removeBlock(pos, false);
+            player.setItemSlot(EquipmentSlot.CHEST, pickedUp);
+            helper.assertTrue(BacktankUtil.canAbsorbDamage(player, 100) && BacktankUtil.getAir(pickedUp) < charged,
+                    "Create tools must consume the equipped tank's air");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = "radiation35")
@@ -790,7 +968,7 @@ public class RadiationTest {
         for (String id : List.of("geiger_counter", "dosimeter", "diagnostic_kit", "decontamination_soap",
                 "potassium_iodide", "prussian_blue", "antiemetic", "marrow_stimulant", "antibiotics", "hazmat_hood",
                 "hazmat_suit", "hazmat_trousers", "hazmat_boots")) {
-            helper.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+            helper.assertTrue(recipes.byKey(ResourceLocation.fromNamespaceAndPath(
                     SplittheAtom.MODID, id)).isPresent(), id + " did not load");
         }
         helper.succeed();

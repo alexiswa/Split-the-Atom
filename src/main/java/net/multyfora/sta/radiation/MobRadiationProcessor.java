@@ -9,6 +9,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -76,13 +77,14 @@ public final class MobRadiationProcessor {
         double days = (double) delta / RadiationConfig.bioDayTicks();
         if (reading.falloutOutdoor > 0.0D) {
             double uptake = mob instanceof Animal ? GRAZING_UPTAKE : 1.0D;
-            data.internal += reading.falloutOutdoor * hours * RadiationConfig.inhalation() * uptake;
+            data.internal += reading.falloutOutdoor * hours * RadiationConfig.inhalation() * uptake
+                    * ProtectiveGear.inhalation(mob.getItemBySlot(EquipmentSlot.HEAD));
         }
         data.internal = Math.min(MAX_INTERNAL, data.internal * Math.pow(0.5D, days / RadiationConfig.internalHalfLife()));
         if (data.internal < 1.0E-4D) {
             data.internal = 0.0D;
         }
-        double rate = (reading.body() + data.internal * RadiationConfig.internalCoeff()) * speciesFactor(mob);
+        double rate = (reading.body() * ProtectiveGear.transmission(mob) + data.internal * RadiationConfig.internalCoeff()) * speciesFactor(mob);
         data.dose = data.dose * Math.pow(0.5D, days / RECOVERY_HALF_LIFE_DAYS) + rate * hours;
         if (data.dose < 1.0E-4D) {
             data.dose = 0.0D;

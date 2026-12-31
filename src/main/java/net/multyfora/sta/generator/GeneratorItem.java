@@ -64,7 +64,7 @@ public class GeneratorItem extends BlockItem {
         int needed = 0;
         for (int a = 0; a < width; a++) {
             for (int b = 0; b < width; b++) {
-                BlockState there = level.getBlockState(cell(start, axis, a, b));
+                BlockState there = level.getBlockState(GeneratorBlock.offset(start, axis, 0, a, b));
                 if (GeneratorBlock.isGenerator(there)) {
                     continue;
                 }
@@ -79,15 +79,11 @@ public class GeneratorItem extends BlockItem {
         }
         for (int a = 0; a < width; a++) {
             for (int b = 0; b < width; b++) {
-                BlockPos at = cell(start, axis, a, b);
+                BlockPos at = GeneratorBlock.offset(start, axis, 0, a, b);
                 if (!GeneratorBlock.isGenerator(level.getBlockState(at))) {
                     super.place(BlockPlaceContext.at(context, at, face));
                 }
             }
         }
-    }
-
-    private static BlockPos cell(BlockPos start, Axis axis, int a, int b) {
-        return axis == Axis.X ? start.offset(0, a, b) : start.offset(a, b, 0);
     }
 }

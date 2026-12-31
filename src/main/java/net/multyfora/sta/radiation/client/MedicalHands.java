@@ -184,11 +184,19 @@ public final class MedicalHands {
 
     private static void drawArm(PoseStack pose, MultiBufferSource buffer, int light, AbstractClientPlayer player,
             HumanoidArm arm) {
-        PlayerRenderer renderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
-        boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
         pose.pushPose();
         pose.mulPose(side > 0 ? RIGHT_FRAME : LEFT_FRAME);
+        pose.pushPose();
+        pose.translate(side * 6.125F / 16.0F, -10.5F / 16.0F, 0.0F);
+        boolean suited = HazmatArmorModel.renderSleeve(player, arm, pose, buffer, light);
+        pose.popPose();
+        if (suited) {
+            pose.popPose();
+            return;
+        }
+        PlayerRenderer renderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
+        boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
         pose.translate(side * (slim ? 5.5F : 6.0F) / 16.0F, -10.0F / 16.0F, 0.0F);
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();
         ModelPart limb = side > 0 ? model.rightArm : model.leftArm;

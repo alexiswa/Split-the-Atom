@@ -95,6 +95,29 @@ public final class Physiology {
 
     public transient double trend;
 
+    void inheritHalfInjury(Physiology previous) {
+        sensitivity = previous.sensitivity;
+        stem = (1.0D + previous.stem) * 0.5D;
+        progenitors = (1.0D + previous.progenitors) * 0.5D;
+        neutrophils = (1.0D + previous.neutrophils) * 0.5D;
+        platelets = (1.0D + previous.platelets) * 0.5D;
+        lymphTarget = (1.0D + previous.lymphTarget) * 0.5D;
+        lymphocytes = (1.0D + previous.lymphocytes) * 0.5D;
+        crypts = (1.0D + previous.crypts) * 0.5D;
+        mucosa = (1.0D + previous.mucosa) * 0.5D;
+        basal = (1.0D + previous.basal) * 0.5D;
+        epidermis = (1.0D + previous.epidermis) * 0.5D;
+        marrowRepair = previous.marrowRepair * 0.5D;
+        gutRepair = previous.gutRepair * 0.5D;
+        skinRepair = previous.skinRepair * 0.5D;
+        erythemaPool = previous.erythemaPool * 0.5D;
+        acute = previous.acute * 0.5D;
+        emetic = previous.emetic * 0.5D;
+        nausea = previous.nausea * 0.5D;
+        vascular = previous.vascular * 0.5D;
+        sepsis = previous.sepsis * 0.5D;
+    }
+
     public boolean pristine() {
         return stem >= 0.9999D && crypts >= 0.9999D && basal >= 0.9999D && neutrophils >= 0.9999D
                 && platelets >= 0.9999D && lymphocytes >= 0.9999D && mucosa >= 0.9999D && epidermis >= 0.9999D

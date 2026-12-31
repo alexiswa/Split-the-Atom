@@ -50,16 +50,21 @@ final class HologramSources {
         }
         Level level = hints.level();
         Direction flow = layout.flow();
-        BlockState steamPipe = pipe(SplittheAtom.REINFORCED_FLUID_PIPE.get(), Direction.Axis.Y);
-
-        BlockPos inlet = layout.inletPort().above();
-        hints.add(hint("inlet", inlet, HologramLine.STEAM_IN, Direction.UP, steamPipe)
-                .done(opensOnto(level, inlet, Direction.DOWN)));
-
-        BlockPos exhaust = layout.exhaustPort().below();
-        hints.add(hint("exhaust", exhaust, HologramLine.EXHAUST, Direction.DOWN, steamPipe)
-                .labelBeside()
-                .done(opensOnto(level, exhaust, Direction.UP)));
+        Direction in = layout.inletOpening();
+        Direction out = layout.exhaustOpening();
+        BlockPos inlet = layout.inletPort().relative(in);
+        BlockPos exhaust = layout.exhaustPort().relative(out);
+        Block pipe = SplittheAtom.REINFORCED_FLUID_PIPE.get();
+        Hint.Builder supply = hint("inlet", inlet, HologramLine.STEAM_IN, in, pipe(pipe, in.getAxis()));
+        Hint.Builder discharge = hint("exhaust", exhaust, HologramLine.EXHAUST, out, pipe(pipe, out.getAxis()));
+        if (in == Direction.DOWN) {
+            supply.labelBeside();
+        }
+        if (out == Direction.DOWN) {
+            discharge.labelBeside();
+        }
+        hints.add(supply.done(opensOnto(level, inlet, in.getOpposite())));
+        hints.add(discharge.done(opensOnto(level, exhaust, out.getOpposite())));
 
         BlockPos shaft = layout.shaftOutput();
         BlockState there = level.getBlockState(shaft);

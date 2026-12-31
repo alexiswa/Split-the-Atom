@@ -1,0 +1,12 @@
+{
+	"format_version": "1.9.0",
+	"loader": "neoforge:obj",
+	"model": "sta:models/block/generator/large_foot.obj",
+	"flip_v": true,
+	"emissive_ambient": false,
+	"render_type": "minecraft:cutout",
+	"textures": {
+		"atlas": "sta:block/generator/feet",
+		"particle": "sta:block/generator/particle"
+	}
+}

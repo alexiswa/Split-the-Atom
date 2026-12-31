@@ -41,8 +41,7 @@ final class WeaponScenes {
         scene.idle(10);
         scene.world().showSection(util.select().position(stand), Direction.DOWN);
         scene.idle(15);
-        PonderFx.line(scene, "Each bomb has a matching Bomb Stand. The stand is only for show: a bomb works just as "
-                        + "well on the ground")
+        PonderFx.line(scene, "The matching stand is decorative. The bomb can also rest directly on the ground")
                 .key().at(util.vector().blockSurface(stand, Direction.NORTH)).show();
 
         scene.world().showSection(util.select().position(bomb), Direction.DOWN);
@@ -54,6 +53,7 @@ final class WeaponScenes {
         PonderFx.line(scene, "The bigger bombs fill several blocks and need that space clear")
                 .at(lamp).show();
 
+        PonderFx.view(scene, -12, 24);
         scene.world().showSection(trigger, Direction.DOWN);
         scene.idle(15);
         scene.overlay().showControls(util.vector().topOf(lever), Pointing.DOWN, 30).rightClick();
@@ -63,8 +63,8 @@ final class WeaponScenes {
         scene.world().modifyBlock(bomb, s -> s.setValue(NuclearBombBlock.ARMED, true), false);
         DustParticleOptions red = new DustParticleOptions(new Vector3f(1.0F, 0.1F, 0.1F), 1.2F);
         int[] gaps = { 20, 20, 20, 20, 16, 14, 12, 10, 10, 8, 8, 6, 6, 5, 5, 4, 4, 4, 4, 4 };
-        int fuse = PonderFx.line(scene, "A bomb has no fuse of its own. Fit a Timed Fuse and a redstone signal lights "
-                        + "it; hold right-click on its gauge to set 1 to 60 seconds")
+        int fuse = PonderFx.line(scene, "Fit a Timed Fuse first. Hold right-click on its gauge to set 1 to 60 seconds, then "
+                        + "apply redstone")
                 .key().color(PonderPalette.RED).at(side).showNoWait();
         int spent = 0;
         for (int i = 0; i < 10; i++) {
@@ -73,8 +73,7 @@ final class WeaponScenes {
             spent += gaps[i];
         }
         scene.world().modifyBlock(lever, s -> s.setValue(LeverBlock.POWERED, false), false);
-        int stop = PonderFx.line(scene, "It beeps faster and faster as the fuse burns down. Turning the signal off "
-                        + "does not stop it")
+        int stop = PonderFx.line(scene, "Removing the signal leaves the countdown running")
                 .color(PonderPalette.RED).at(lamp).showNoWait();
         for (int i = 10; i < gaps.length; i++) {
             scene.effects().emitParticles(lamp, scene.effects().simpleParticleEmitter(red, Vec3.ZERO), 3, 1);
@@ -83,6 +82,7 @@ final class WeaponScenes {
         }
         scene.idle(Math.max(10, Math.max(fuse, stop + 140) - spent));
 
+        PonderFx.view(scene, -48, 29);
         scene.overlay().showControls(lamp, Pointing.DOWN, 40)
                 .withItem(AllItems.WRENCH.asStack())
                 .rightClick();
@@ -92,6 +92,7 @@ final class WeaponScenes {
         scene.idle(10);
         PonderFx.line(scene, "Right-click the armed bomb with a Wrench to pull the fuse and make it safe")
                 .key().color(PonderPalette.GREEN).at(lamp).show();
+        PonderFx.view(scene, -23, 41);
         PonderFx.line(scene, "Breaking an armed bomb also makes it safe: it drops as an item with its fuse pulled")
                 .at(lamp).show();
 
@@ -114,8 +115,7 @@ final class WeaponScenes {
                 .key().color(PonderPalette.RED).at(side).show();
         scene.world().showSection(util.select().position(bomb), Direction.DOWN);
         scene.idle(10);
-        PonderFx.line(scene, "Keep redstone, and any block it powers, away from every block of the bomb, "
-                        + "unless you mean it")
+        PonderFx.line(scene, "Check for nearby redstone before placing a bomb. Powered blocks can trigger it too")
                 .at(util.vector().blockSurface(util.grid().at(4, 2, 3), Direction.NORTH)).show();
         scene.markAsFinished();
     }
@@ -140,8 +140,9 @@ final class WeaponScenes {
         scene.world().showSection(field, Direction.DOWN);
         scene.world().showSection(util.select().position(cauldron), Direction.DOWN);
         scene.idle(20);
-        PonderFx.line(scene, "A detonation does its damage in rings. These are for the 20 kt Tactical bomb; the others "
-                        + "reach about two and five times as far")
+        PonderFx.view(scene, -9, 60);
+        PonderFx.line(scene, "These outlines compare the effects of a Tactical detonation. The model is a diagram, "
+                        + "drawn to fit")
                 .key().at(util.vector().topOf(bomb)).show();
 
         scene.world().hideSection(util.select().position(bomb), Direction.UP);
@@ -175,6 +176,7 @@ final class WeaponScenes {
         for (BlockPos pos : new BlockPos[] { util.grid().at(7, 2, 2), util.grid().at(8, 2, 2) }) {
             scene.world().destroyBlock(pos);
         }
+        PonderFx.view(scene, 22, 29);
         PonderFx.line(scene, "Glass shatters out to about 160 blocks")
                 .at(util.vector().blockSurface(util.grid().at(7, 1, 2), Direction.NORTH)).show();
 
@@ -188,20 +190,23 @@ final class WeaponScenes {
             scene.effects().emitParticles(util.vector().of(1 + i, 3.5, 1 + (i * 4) % 9), scene.effects()
                     .particleEmitterWithinBlockSpace(ParticleTypes.ASH, new Vec3(0.02, -0.03, 0)), 3, 360);
         }
+        PonderFx.view(scene, -19, 57);
         PonderFx.line(scene, "Then fallout comes down over about 330 blocks, stretched further downwind")
                 .key().color(PonderPalette.GREEN).at(util.vector().topOf(util.grid().at(5, 0, 1))).show();
-        PonderFx.line(scene, "It spreads out at about 5 blocks a second, so ground further away stays clean for a "
-                        + "while. Use that time to get under cover")
+        PonderFx.line(scene, "Fallout spreads at about five blocks per second. The counter can rise well after the "
+                        + "flash")
                 .at(util.vector().topOf(util.grid().at(5, 0, 1))).show();
         PonderFx.line(scene, "Fallout fades fast at first: seven times as much time later, it is about a tenth as strong")
                 .color(PonderPalette.GREEN).at(util.vector().topOf(util.grid().at(5, 0, 1))).show();
 
         scene.overlay().showOutline(PonderPalette.RED, "field", field, 100);
+        PonderFx.view(scene, -46, 30);
         scene.overlay().showControls(util.vector().topOf(util.grid().at(2, 1, 8)), Pointing.DOWN, 80)
                 .withItem(new ItemStack(Items.WHEAT));
         PonderFx.line(scene, "Crops harvested in fallout come out contaminated. Eating them takes the dust inside you")
                 .key().color(PonderPalette.RED).at(util.vector().topOf(util.grid().at(2, 1, 8))).show();
 
+        PonderFx.view(scene, 21, 36);
         scene.overlay().showControls(util.vector().topOf(cauldron), Pointing.DOWN, 60)
                 .withItem(new ItemStack(Items.WHEAT)).rightClick();
         scene.effects().emitParticles(util.vector().topOf(cauldron), scene.effects()

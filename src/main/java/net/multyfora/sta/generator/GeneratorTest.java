@@ -16,8 +16,15 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -28,7 +35,7 @@ public class GeneratorTest {
     private static final String PLOT = "empty16x32x16";
 
     private static BlockState block(Axis axis) {
-        return SplittheAtom.ELECTRIC_GENERATOR.get().defaultBlockState().setValue(GeneratorBlock.HORIZONTAL_AXIS, axis);
+        return SplittheAtom.ELECTRIC_GENERATOR.get().defaultBlockState().setValue(GeneratorBlock.AXIS, axis);
     }
 
     private static void fill(GameTestHelper helper, BlockPos from, int length, int width) {
@@ -57,6 +64,88 @@ public class GeneratorTest {
         helper.setBlock(relative, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(CreativeMotorBlock.FACING,
                 facing));
         ((CreativeMotorBlockEntity) helper.getBlockEntity(relative)).generatedSpeed.setValue(rpm);
+    }
+
+    @GameTest(template = PLOT)
+    public static void feetFollowIndividualSupports(GameTestHelper helper) {
+        BlockPos center = helper.absolutePos(new BlockPos(6, 6, 6));
+        ServerLevel level = helper.getLevel();
+        for (GeneratorCore core : new GeneratorCore[] { GeneratorCore.MEDIUM, GeneratorCore.LARGE }) {
+            int radius = core.width() / 2;
+            for (Axis axis : Axis.values()) {
+                BlockState state = block(axis).setValue(GeneratorBlock.CORE, core);
+                var feet = GeneratorFoot.of(state);
+                helper.assertTrue(feet.size() == (axis == Axis.Y ? 4 : 2), "foot count for " + axis);
+                for (GeneratorFoot foot : feet) {
+                    BlockPos below = foot.support(center, core);
+                    helper.assertTrue(Math.abs(below.getX() - center.getX()) == (axis == Axis.X ? 0 : radius)
+                            && Math.abs(below.getZ() - center.getZ()) == (axis == Axis.Z ? 0 : radius)
+                            && center.getY() - below.getY() == (axis == Axis.Y ? 1 : radius + 1), "footprint");
+                    level.setBlockAndUpdate(below, Blocks.STONE.defaultBlockState());
+                    for (GeneratorFoot other : feet) {
+                        helper.assertTrue(GeneratorFoot.supported(level, other.support(center, core)) == (other == foot),
+                                "only the supported foot appears");
+                    }
+                    level.setBlockAndUpdate(below, Blocks.STONE_SLAB.defaultBlockState());
+                    helper.assertTrue(!GeneratorFoot.supported(level, below), "a lower slab leaves a gap");
+                    level.removeBlock(below, false);
+                    helper.assertTrue(!GeneratorFoot.supported(level, below), "removing the support hides the foot");
+                }
+            }
+        }
+        for (GeneratorSegment segment : GeneratorSegment.values()) {
+            BlockState state = block(Axis.Y).setValue(GeneratorBlock.SEGMENT, segment);
+            boolean bottom = segment == GeneratorSegment.FRONT || segment == GeneratorSegment.SINGLE;
+            helper.assertTrue(GeneratorFoot.of(state).isEmpty() != bottom, "vertical feet only on the bottom");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = PLOT)
+    public static void lookingUpOrDownPlacesVerticalGenerators(GameTestHelper helper) {
+        BlockPos support = new BlockPos(5, 5, 5);
+        helper.setBlock(support, Blocks.STONE.defaultBlockState());
+        BlockPos clicked = helper.absolutePos(support);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        GeneratorItem item = SplittheAtom.ELECTRIC_GENERATOR_ITEM.get();
+        ItemStack stack = new ItemStack(item);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        for (Direction face : new Direction[] { Direction.UP, Direction.DOWN }) {
+            player.setXRot(face.getStepY() * 90);
+            Vec3 point = Vec3.atCenterOf(clicked).relative(face, 0.5);
+            BlockHitResult hit = new BlockHitResult(point, face, clicked, false);
+            item.place(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit));
+            helper.assertTrue(GeneratorBlock.axisOf(helper.getBlockState(support.relative(face))) == Axis.Y,
+                    "vertical placement on " + face);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = PLOT, timeoutTicks = 100)
+    public static void verticalGeneratorDrivesThroughBothEnds(GameTestHelper helper) {
+        BlockPos base = new BlockPos(6, 3, 6);
+        for (int y = 0; y < 4; y++) {
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    helper.setBlock(base.offset(x, y, z), block(Axis.Y));
+                }
+            }
+        }
+        helper.runAfterDelay(8, () -> {
+            GeneratorBlockEntity driver = at(helper, base);
+            helper.assertTrue(driver.isDriver() && driver.getWidth() == 3 && driver.getHeight() == 4,
+                    "the bottom centre drives the vertical multiblock");
+            helper.assertTrue(driver.terminalPos().equals(helper.absolutePos(base).north()), "north terminal");
+            helper.assertTrue(at(helper, base.above(3)).driver() == driver, "shared driver");
+            motor(helper, base.below(), Direction.UP, 64);
+            helper.setBlock(base.above(4), AllBlocks.SHAFT.getDefaultState().setValue(ShaftBlock.AXIS, Axis.Y));
+        });
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(at(helper, base).energy() > 0, "vertical generation");
+            KineticBlockEntity shaft = (KineticBlockEntity) helper.getBlockEntity(base.above(4));
+            helper.assertTrue(Math.abs(shaft.getSpeed()) == 64, "top shaft spins");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = PLOT, timeoutTicks = 100)

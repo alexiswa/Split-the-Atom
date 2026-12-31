@@ -6,8 +6,34 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.ByteArrayTag;
+import net.minecraft.nbt.CompoundTag;
 
-public record TurbineLayout(BlockPos chest, Direction flow, List<TurbinePart> parts) {
+public record TurbineLayout(BlockPos chest, Direction flow, List<TurbinePart> parts, Mounts mounts) {
+
+    public record Mounts(Direction chestSide, Direction hoodSide, boolean swapped) {
+        static final Mounts DEFAULT = new Mounts(Direction.UP, Direction.DOWN, false);
+
+        CompoundTag write() {
+            CompoundTag tag = new CompoundTag();
+            tag.putString("ChestSide", chestSide.getSerializedName());
+            tag.putString("HoodSide", hoodSide.getSerializedName());
+            tag.putBoolean("Swapped", swapped);
+            return tag;
+        }
+
+        static Mounts read(CompoundTag tag, Direction flow) {
+            Direction chest = Direction.byName(tag.getString("ChestSide"));
+            Direction hood = Direction.byName(tag.getString("HoodSide"));
+            if (chest == null || hood == null || chest.getAxis() == flow.getAxis() || hood.getAxis() == flow.getAxis()) {
+                return DEFAULT;
+            }
+            return new Mounts(chest, hood, tag.getBoolean("Swapped"));
+        }
+    }
+
+    public TurbineLayout(BlockPos chest, Direction flow, List<TurbinePart> parts) {
+        this(chest, flow, parts, Mounts.DEFAULT);
+    }
 
     public record CasingCell(BlockPos pos, Direction towardAxis, boolean corner) {
     }
@@ -44,12 +70,25 @@ public record TurbineLayout(BlockPos chest, Direction flow, List<TurbinePart> pa
         return axial(length() - 1);
     }
 
+    public Direction inletOpening() {
+        return mounts.swapped ? mounts.hoodSide : mounts.chestSide;
+    }
+
+    public Direction exhaustOpening() {
+        return mounts.swapped ? mounts.chestSide : mounts.hoodSide;
+    }
+
+    public BlockPos portAt(boolean hoodEnd, Direction opening) {
+        int index = hoodEnd ? length() - 1 : 0;
+        return axial(index).relative(opening, radius(index) + 1);
+    }
+
     public BlockPos inletPort() {
-        return chest.above(radius(0) + 1);
+        return portAt(mounts.swapped, inletOpening());
     }
 
     public BlockPos exhaustPort() {
-        return hood().below(radius(length() - 1) + 1);
+        return portAt(!mounts.swapped, exhaustOpening());
     }
 
     public BlockPos shaftOutput() {

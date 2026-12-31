@@ -1,5 +1,6 @@
 package net.multyfora.sta.fuel;
 
+import net.multyfora.sta.instrument.Measurable;
 import net.multyfora.sta.SplittheAtom;
 import net.multyfora.sta.heat.HeatTuning;
 import net.multyfora.sta.radiation.Irradiation;
@@ -25,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 
-public class FuelRodBlockEntity extends BlockEntity {
+public class FuelRodBlockEntity extends BlockEntity implements Measurable {
 
     private static final String ENRICHMENT_KEY = "Enrichment";
     private static final String IRRADIATION_KEY = "Irradiation";
@@ -145,8 +146,13 @@ public class FuelRodBlockEntity extends BlockEntity {
         activityStamp = now;
         if (activity > 0.0D) {
             irradiation = irradiation.irradiate(activity, ticks, now);
+            long lifeTicks = Burnup.lifeTicks();
+            if (lifeTicks == 0L) {
+                setChanged();
+                return;
+            }
             double fresh = activity / (ReactorTuning.enrichmentFactor(enrichment) * Burnup.fuelLeft(burnup));
-            setBurnup((float) (burnup + fresh * ticks / Burnup.LIFE_TICKS));
+            setBurnup((float) (burnup + fresh * ticks / lifeTicks));
         }
     }
 

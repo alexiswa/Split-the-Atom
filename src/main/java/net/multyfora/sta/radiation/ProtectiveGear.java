@@ -6,6 +6,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -20,6 +21,10 @@ public final class ProtectiveGear {
     public static final TagKey<Item> RESPIRATORS = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(SplittheAtom.MODID, "respirators"));
 
+    public static final TagKey<Item> RAY_SHIELDING = TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(SplittheAtom.MODID, "ray_shielding"));
+
+    private static final double RAY_REDUCTION = 0.95D;
     private static final double SEALED_CATCH = 0.97D;
     private static final double CLOTH_CATCH = 0.5D;
     private static final double RESPIRATOR_PASS = 0.05D;
@@ -50,6 +55,20 @@ public final class ProtectiveGear {
 
     public static double inhalation(ItemStack head) {
         return !head.isEmpty() && head.is(RESPIRATORS) ? RESPIRATOR_PASS : 1.0D;
+    }
+
+    public static double rayReduction(EquipmentSlot slot) {
+        return coverage(slot) * RAY_REDUCTION;
+    }
+
+    public static double transmission(LivingEntity wearer) {
+        double reduction = 0.0D;
+        for (EquipmentSlot slot : BODY) {
+            if (wearer.getItemBySlot(slot).is(RAY_SHIELDING)) {
+                reduction += rayReduction(slot);
+            }
+        }
+        return 1.0D - reduction;
     }
 
     public static int sealedPieces(Player player) {

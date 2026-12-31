@@ -14,6 +14,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
+import net.multyfora.sta.instrument.Measurable;
 import net.multyfora.sta.SplittheAtom;
 import net.multyfora.sta.StaGoggles;
 import net.multyfora.sta.condenser.CondenserBlockEntity;
@@ -40,7 +41,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
-public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Measurable {
 
     private static final String KEY_WATER = "Water";
     private static final String KEY_TEMPERATURE = "Temperature";
@@ -48,6 +49,7 @@ public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGo
     private static final String KEY_OUTLET = "OutletTemperature";
     private static final String KEY_FLOW = "Flow";
     private static final String KEY_EVAPORATION = "Evaporation";
+    private static final String KEY_EVAPORATION_REMAINDER = "EvaporationRemainder";
     private static final String KEY_DRAFT = "Draft";
     private static final String KEY_RISE = "SteamRise";
     private static final String KEY_UP_SHARE = "SteamUpShare";
@@ -59,7 +61,11 @@ public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGo
     @Nullable
     private List<CoolingTowerBlockEntity> header;
     private long headerAt;
+    private int nextSpray;
     private int water;
+    private int pendingSpray;
+    private double evaporationRemainder;
+    private double supplyKelvin = HeatTuning.AMBIENT_TEMPERATURE;
     private double kelvin = HeatTuning.AMBIENT_TEMPERATURE;
     private double inletKelvin = HeatTuning.AMBIENT_TEMPERATURE;
     private double outletKelvin = HeatTuning.AMBIENT_TEMPERATURE;
@@ -190,53 +196,103 @@ public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGo
                 member.header = shared;
                 member.headerAt = now;
             }
-        } else {
-            header = shared;
-            headerAt = now;
         }
         return shared;
     }
 
-    private int sprayWater(FluidStack resource, IFluidHandler.FluidAction action) {
-        if (level == null || resource.isEmpty() || !resource.getFluid().isSame(Fluids.WATER)) {
-            return 0;
-        }
-        int left = resource.getAmount();
-        for (CoolingTowerBlockEntity nozzle : header()) {
-            if (left <= 0) {
-                break;
+    void clearHeader() {
+        if (header != null) {
+            for (CoolingTowerBlockEntity member : header) {
+                member.header = null;
             }
-            if (nozzle.isRemoved()) {
-                continue;
-            }
-            left -= nozzle.rain(left, inletKelvin, action);
         }
-        if (action.execute() && left < resource.getAmount()) {
-            fed = true;
-        }
-        return resource.getAmount() - left;
     }
 
-    private int rain(int amount, double warm, IFluidHandler.FluidAction action) {
+    private record Outlet(CoolingTowerBlockEntity spray, CoolingTowerBlockEntity foot, int capacity, int index) {
+    }
+
+    @Nullable
+    private Outlet outlet(int index) {
+        int used = sprayedTick == level.getGameTime() ? sprayedThisTick : 0;
+        if (used >= CoolingTowerTuning.SPRAY_RATE || isRemoved()) {
+            return null;
+        }
         CoolingTowerBlockEntity foot = basinBelow();
-        if (foot == null) {
+        if (foot == null || foot.water >= CoolingTowerTuning.BASIN_CAPACITY) {
+            return null;
+        }
+        return new Outlet(this, foot, Math.min(CoolingTowerTuning.SPRAY_RATE - used,
+                CoolingTowerTuning.BASIN_CAPACITY - foot.water), index);
+    }
+
+    private int sprayWater(FluidStack resource, IFluidHandler.FluidAction action) {
+        if (level == null || isRemoved() || resource.isEmpty() || !resource.getFluid().isSame(Fluids.WATER)) {
             return 0;
         }
-        long now = level.getGameTime();
-        int used = sprayedTick == now ? sprayedThisTick : 0;
-        int taken = Math.min(amount, Math.min(CoolingTowerTuning.SPRAY_RATE - used,
-                CoolingTowerTuning.BASIN_CAPACITY - foot.water));
-        if (taken <= 0 || action.simulate()) {
-            return Math.max(0, taken);
+        List<CoolingTowerBlockEntity> members = header();
+        CoolingTowerBlockEntity first = members.getFirst();
+        List<Outlet> outlets = new ArrayList<>(members.size());
+        int capacity = 0;
+        for (int i = 0; i < members.size(); i++) {
+            int index = (first.nextSpray + i) % members.size();
+            Outlet outlet = members.get(index).outlet(index);
+            if (outlet == null) {
+                continue;
+            }
+            capacity += outlet.capacity();
+            if (action.simulate() && capacity >= resource.getAmount()) {
+                return resource.getAmount();
+            }
+            outlets.add(outlet);
         }
-        sprayedTick = now;
-        sprayedThisTick = used + taken;
+        int accepted = Math.min(resource.getAmount(), capacity);
+        if (action.simulate() || accepted == 0) {
+            return accepted;
+        }
+        int share = accepted / outlets.size();
+        int extra;
+        while (true) {
+            extra = accepted;
+            int open = 0;
+            for (Outlet outlet : outlets) {
+                extra -= Math.min(share, outlet.capacity());
+                if (outlet.capacity() > share) {
+                    open++;
+                }
+            }
+            if (open == 0 || extra < open) {
+                break;
+            }
+            share += extra / open;
+        }
+        for (Outlet outlet : outlets) {
+            int amount = Math.min(share, outlet.capacity());
+            if (extra > 0 && amount < outlet.capacity()) {
+                amount++;
+                extra--;
+                first.nextSpray = (outlet.index() + 1) % members.size();
+            }
+            if (amount > 0) {
+                outlet.spray().rain(outlet.foot(), amount, supplyKelvin);
+            }
+        }
+        fed = true;
+        return accepted;
+    }
 
+    private void rain(CoolingTowerBlockEntity foot, int taken, double warm) {
+        long now = level.getGameTime();
+        sprayedThisTick = sprayedTick == now ? sprayedThisTick + taken : taken;
+        sprayedTick = now;
+        int fall = worldPosition.getY() - foot.worldPosition.getY() - 1;
         inletKelvin = warm;
-        double out = cooled(warm, fallBelow(), draft);
+        double out = cooled(warm, fall, draft);
         double heat = taken * HeatTuning.TANK_LIQUID_SPECIFIC_HEAT * (warm - out);
         double evaporated = Math.min(taken, Math.max(0.0D, heat) / CoolingTowerTuning.EVAPORATION_HEAT);
-        int landed = taken - (int) Math.round(evaporated);
+        evaporationRemainder += evaporated;
+        int lost = (int) evaporationRemainder;
+        evaporationRemainder -= lost;
+        int landed = taken - lost;
         foot.kelvin = TankHeat.mix(foot.kelvin, foot.water, landed, out);
         foot.water += landed;
         foot.dirty = true;
@@ -244,12 +300,14 @@ public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGo
         sprayedIn += taken;
         evaporatedIn += evaporated;
         dirty = true;
-        return taken;
     }
 
     public void sprayWarm(int amount, double warm) {
-        if (isSpray() && level != null) {
-            rain(amount, warm, IFluidHandler.FluidAction.EXECUTE);
+        if (isSpray() && level != null && amount > 0) {
+            Outlet outlet = outlet(0);
+            if (outlet != null) {
+                rain(outlet.foot(), Math.min(amount, outlet.capacity()), warm);
+            }
         }
     }
 
@@ -262,6 +320,7 @@ public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGo
 
     @Override
     public void invalidate() {
+        clearHeader();
         super.invalidate();
         if (site != null && level != null) {
             DraftSite.leave(site, level, worldPosition);
@@ -304,6 +363,7 @@ public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGo
         if (isSpray()) {
             flow += (sprayedIn - flow) * 0.05D;
             evaporation += (evaporatedIn - evaporation) * 0.05D;
+            pendingSpray += sprayedIn;
             sprayedIn = 0;
             evaporatedIn = 0.0D;
             if (fed && --scanCooldown <= 0) {
@@ -311,13 +371,15 @@ public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGo
                 scanCooldown = CoolingTowerTuning.SCAN_INTERVAL;
                 CondenserBlockEntity source = PipePressure.findOnRuns(server, worldPosition,
                         CondenserBlockEntity.class, CoolingTowerTuning.PIPE_SCAN_BUDGET);
-                inletKelvin = source != null && source.isFormed() ? source.getCoolantOutletTemperature()
+                supplyKelvin = source != null && source.isFormed() ? source.getCoolantOutletTemperature()
                         : HeatTuning.AMBIENT_TEMPERATURE;
             }
-            if (flow > 0.5D && server.getGameTime() % 3 == 0) {
+            if (pendingSpray > 0 && server.getGameTime() % 3 == 0) {
                 drizzle(server);
+                pendingSpray = 0;
             }
-            if (Math.abs(flow - sentFlow) > 0.5D || Math.abs(evaporation - sentEvaporation) > 0.02D) {
+            if (Math.abs(flow - sentFlow) > 0.5D || Math.abs(evaporation - sentEvaporation) > 0.02D
+                    || (flow < 0.05D && sentFlow >= 0.05D)) {
                 dirty = true;
             }
         } else {
@@ -361,13 +423,17 @@ public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGo
     }
 
     private void drizzle(ServerLevel server) {
-        int fall = fallBelow();
-        int drops = (int) Math.min(4, 1 + flow / 25.0D);
+        if (landing() <= 0) {
+            return;
+        }
+        int drops = Math.min(4, 1 + pendingSpray / 75);
+        int start = server.random.nextInt(4);
         for (int i = 0; i < drops; i++) {
-            server.sendParticles(ParticleTypes.FALLING_WATER,
-                    worldPosition.getX() + 0.15D + server.random.nextDouble() * 0.7D,
-                    worldPosition.getY() + 0.25D - server.random.nextDouble() * Math.max(0, fall - 1),
-                    worldPosition.getZ() + 0.15D + server.random.nextDouble() * 0.7D, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            int jet = start + i;
+            double x = (jet & 1) == 0 ? 6.5D : 9.5D;
+            double z = (jet & 2) == 0 ? 6.5D : 9.5D;
+            server.sendParticles(ParticleTypes.FALLING_WATER, worldPosition.getX() + x / 16.0D,
+                    worldPosition.getY() - 0.0625D, worldPosition.getZ() + z / 16.0D, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
     }
 
@@ -458,6 +524,9 @@ public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGo
         tag.putDouble(KEY_OUTLET, outletKelvin);
         tag.putDouble(KEY_FLOW, flow);
         tag.putDouble(KEY_EVAPORATION, evaporation);
+        if (!clientPacket && isSpray()) {
+            tag.putDouble(KEY_EVAPORATION_REMAINDER, evaporationRemainder);
+        }
         tag.putDouble(KEY_DRAFT, draft);
         tag.putDouble(KEY_RISE, rise);
         tag.putDouble(KEY_UP_SHARE, upShare);
@@ -474,6 +543,9 @@ public class CoolingTowerBlockEntity extends SmartBlockEntity implements IHaveGo
         outletKelvin = tag.contains(KEY_OUTLET) ? tag.getDouble(KEY_OUTLET) : HeatTuning.AMBIENT_TEMPERATURE;
         flow = tag.getDouble(KEY_FLOW);
         evaporation = tag.getDouble(KEY_EVAPORATION);
+        if (!clientPacket) {
+            evaporationRemainder = tag.getDouble(KEY_EVAPORATION_REMAINDER);
+        }
         draft = tag.contains(KEY_DRAFT) ? tag.getDouble(KEY_DRAFT) : CoolingTowerTuning.DRAFT_UNKNOWN;
         rise = tag.getDouble(KEY_RISE);
         upShare = tag.getDouble(KEY_UP_SHARE);

@@ -1,12 +1,12 @@
 package net.multyfora.sta.radiation;
 
 import net.multyfora.sta.StaAdvancements;
+import net.multyfora.sta.StaSounds;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -74,7 +74,8 @@ public class DeconSoapItem extends Item {
             player.displayClientMessage(Component.translatable(wet ? "message.sta.radiation.washed"
                     : "message.sta.radiation.wiped"), true);
             if (wet) {
-                player.playNotifySound(SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.35F, 1.0F);
+                player.playNotifySound(StaSounds.MEDICAL_RINSE.get(), SoundSource.PLAYERS, 0.4F,
+                        0.96F + player.getRandom().nextFloat() * 0.08F);
             }
             if (!player.getAbilities().instabuild) {
                 stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));

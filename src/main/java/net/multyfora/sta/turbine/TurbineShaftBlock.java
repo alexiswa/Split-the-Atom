@@ -6,6 +6,7 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.block.IBE;
 
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.casing.CasingPaint;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -36,7 +37,7 @@ public abstract class TurbineShaftBlock extends HorizontalKineticBlock implement
     protected TurbineShaftBlock(TurbinePart part, Properties properties) {
         super(properties);
         this.part = part;
-        registerDefaultState(defaultBlockState().setValue(ASSEMBLED, false));
+        registerDefaultState(defaultBlockState().setValue(ASSEMBLED, false).setValue(CasingPaint.PAINT, CasingPaint.UNPAINTED));
     }
 
     @Override
@@ -46,7 +47,7 @@ public abstract class TurbineShaftBlock extends HorizontalKineticBlock implement
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        super.createBlockStateDefinition(builder.add(ASSEMBLED));
+        super.createBlockStateDefinition(builder.add(ASSEMBLED, CasingPaint.PAINT));
     }
 
     @Override
@@ -79,7 +80,10 @@ public abstract class TurbineShaftBlock extends HorizontalKineticBlock implement
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!part.blading() || state.getValue(ASSEMBLED) || !stack.is(SplittheAtom.STEEL_CASING_ITEM.get())) {
+        if (state.getValue(ASSEMBLED)) {
+            return TurbineStructure.dye(stack, level, pos, player);
+        }
+        if (!part.blading() || !stack.is(SplittheAtom.STEEL_CASING_ITEM.get())) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (level.isClientSide()) {

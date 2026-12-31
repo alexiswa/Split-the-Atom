@@ -141,7 +141,7 @@ public class TurbineGeneratorBlockEntity extends GeneratingKineticBlockEntity im
         if (level != null && level.getBlockEntity(controller) instanceof TurbineSteamChestBlockEntity chest) {
             size = chest.size();
         }
-        setChanged();
+        notifyUpdate();
     }
 
     @Override

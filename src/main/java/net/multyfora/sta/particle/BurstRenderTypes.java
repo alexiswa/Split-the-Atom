@@ -5,6 +5,9 @@ import java.lang.reflect.Method;
 
 import javax.annotation.Nullable;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -187,6 +190,16 @@ public final class BurstRenderTypes {
         }
     }
 
+    static void copyDepthTexture(RenderTarget main, RenderTarget target) {
+        int texture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
+        GlStateManager._bindTexture(target.getDepthTextureId());
+        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, main.width, main.height);
+        GlStateManager._bindTexture(texture);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+    }
+
     private static int prepareSceneDepthTexture() {
         try {
             Minecraft mc = Minecraft.getInstance();
@@ -212,8 +225,7 @@ public final class BurstRenderTypes {
             }
             if (lastDepthCopyFrame != renderFrameCounter) {
                 lastDepthCopyFrame = renderFrameCounter;
-                depthCopyTarget.copyDepthFrom(mainTarget);
-                mainTarget.bindWrite(false);
+                copyDepthTexture(mainTarget, depthCopyTarget);
             }
             return depthCopyTarget.getDepthTextureId();
         } catch (Throwable t) {

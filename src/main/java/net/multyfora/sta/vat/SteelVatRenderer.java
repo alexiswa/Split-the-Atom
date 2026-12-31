@@ -39,7 +39,7 @@ public class SteelVatRenderer extends SafeBlockEntityRenderer<SteelVatBlockEntit
         int radius = vat.getRadius();
         int bevel = vat.getBevel();
         int height = vat.getHeight();
-        float fill = Math.min(1.0F, tank.getFluidAmount() / (float) tank.getCapacity());
+        float fill = vat.visualFill();
         boolean gas = fluid.getFluidType().isLighterThanAir();
         float surface = gas ? height - fill * (height - 1) : 1.0F + fill * (height - 1);
         Direction facing = gas ? Direction.DOWN : Direction.UP;

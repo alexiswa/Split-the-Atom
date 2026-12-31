@@ -13,6 +13,7 @@ import com.simibubi.create.foundation.fluid.SmartFluidTank;
 import net.createmod.catnip.data.Pair;
 
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.casing.CasingPaint;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,9 +22,11 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -43,11 +46,14 @@ public class SteelVatBlock extends Block implements IBE<SteelVatBlockEntity>, IW
     public static final EnumProperty<SteelVatStructure.Port> PORT = EnumProperty.create("port",
             SteelVatStructure.Port.class);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<SteelVatStructure.Part> PART = EnumProperty.create("part",
+            SteelVatStructure.Part.class);
 
     public SteelVatBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(PORT, SteelVatStructure.Port.NONE)
-                .setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(CasingPaint.PAINT, CasingPaint.UNPAINTED)
+                .setValue(PORT, SteelVatStructure.Port.NONE)
+                .setValue(FACING, Direction.NORTH).setValue(PART, SteelVatStructure.Part.WALL));
     }
 
     public static void registerMovementChecks() {
@@ -66,8 +72,13 @@ public class SteelVatBlock extends Block implements IBE<SteelVatBlockEntity>, IW
     }
 
     @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        return NozzleWrench.use(state, context);
+    }
+
+    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(PORT, FACING);
+        builder.add(PORT, FACING, PART, CasingPaint.PAINT);
     }
 
     @Override
@@ -129,6 +140,11 @@ public class SteelVatBlock extends Block implements IBE<SteelVatBlockEntity>, IW
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
+        ItemInteractionResult dye = CasingPaint.use(stack, level, pos, player,
+                paint -> SteelVatStructure.paint(level, vat.getShape(), paint));
+        if (dye.consumesAction()) {
+            return dye;
+        }
         FluidStack before = vat.getTank().getFluid().copy();
         SoundEvent sound = null;
         if (emptyItemInto(level, player, hand, stack, vat)) {

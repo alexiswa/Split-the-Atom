@@ -29,29 +29,37 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 public class GeneratorBlock extends KineticBlock implements IBE<GeneratorBlockEntity> {
 
-    public static final EnumProperty<Axis> HORIZONTAL_AXIS = BlockStateProperties.HORIZONTAL_AXIS;
+    public static final EnumProperty<Axis> AXIS = BlockStateProperties.AXIS;
     public static final EnumProperty<GeneratorCore> CORE = EnumProperty.create("core", GeneratorCore.class);
     public static final EnumProperty<GeneratorSegment> SEGMENT = EnumProperty.create("segment",
             GeneratorSegment.class);
 
     public GeneratorBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(HORIZONTAL_AXIS, Axis.X)
+        registerDefaultState(defaultBlockState().setValue(AXIS, Axis.X)
                 .setValue(CORE, GeneratorCore.SMALL).setValue(SEGMENT, GeneratorSegment.SINGLE));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(HORIZONTAL_AXIS, CORE, SEGMENT);
+        builder.add(AXIS, CORE, SEGMENT);
     }
 
     public static boolean isGenerator(BlockState state) {
         return state.getBlock() instanceof GeneratorBlock;
     }
 
+    static BlockPos offset(BlockPos origin, Axis axis, int along, int across, int height) {
+        return switch (axis) {
+            case X -> origin.offset(along, height, across);
+            case Y -> origin.offset(across, along, height);
+            case Z -> origin.offset(across, height, along);
+        };
+    }
+
     @Nullable
     public static Axis axisOf(BlockState state) {
-        return isGenerator(state) ? state.getValue(HORIZONTAL_AXIS) : null;
+        return isGenerator(state) ? state.getValue(AXIS) : null;
     }
 
     @Override
@@ -60,10 +68,10 @@ public class GeneratorBlock extends KineticBlock implements IBE<GeneratorBlockEn
             Axis preferred = axisOf(context.getLevel().getBlockState(context.getClickedPos()
                     .relative(context.getClickedFace().getOpposite())));
             if (preferred != null) {
-                return defaultBlockState().setValue(HORIZONTAL_AXIS, preferred);
+                return defaultBlockState().setValue(AXIS, preferred);
             }
         }
-        return defaultBlockState().setValue(HORIZONTAL_AXIS, context.getHorizontalDirection().getAxis());
+        return defaultBlockState().setValue(AXIS, context.getNearestLookingDirection().getAxis());
     }
 
     @Override
@@ -94,12 +102,12 @@ public class GeneratorBlock extends KineticBlock implements IBE<GeneratorBlockEn
 
     @Override
     public Axis getRotationAxis(BlockState state) {
-        return state.getValue(HORIZONTAL_AXIS);
+        return state.getValue(AXIS);
     }
 
     @Override
     public boolean hasShaftTowards(LevelReader world, BlockPos pos, BlockState state, Direction face) {
-        return state.getValue(CORE) != GeneratorCore.NONE && face.getAxis() == state.getValue(HORIZONTAL_AXIS);
+        return state.getValue(CORE) != GeneratorCore.NONE && face.getAxis() == state.getValue(AXIS);
     }
 
     @Override
@@ -110,8 +118,8 @@ public class GeneratorBlock extends KineticBlock implements IBE<GeneratorBlockEn
 
     @Override
     public BlockState rotate(BlockState state, Rotation rotation) {
-        Axis axis = state.getValue(HORIZONTAL_AXIS);
-        return state.setValue(HORIZONTAL_AXIS, rotation.rotate(Direction.fromAxisAndDirection(axis,
+        Axis axis = state.getValue(AXIS);
+        return state.setValue(AXIS, rotation.rotate(Direction.fromAxisAndDirection(axis,
                 Direction.AxisDirection.POSITIVE)).getAxis());
     }
 

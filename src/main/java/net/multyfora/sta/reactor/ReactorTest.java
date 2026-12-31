@@ -5,6 +5,11 @@ import java.util.Locale;
 import net.multyfora.sta.SplittheAtom;
 import net.multyfora.sta.heat.HeatTuning;
 import net.multyfora.sta.heat.WaterPhysics;
+import net.multyfora.sta.flashlight.FlashlightRegistry;
+import net.multyfora.sta.instrument.Instruments;
+import net.multyfora.sta.instrument.SystemKind;
+import net.multyfora.sta.instrument.SystemLinkBlock;
+import net.multyfora.sta.instrument.SystemLinkBlockEntity;
 import net.multyfora.sta.fuel.FuelRodBlockEntity;
 import net.multyfora.sta.reactor.corium.CoriumBlockEntity;
 import net.multyfora.sta.tank.ReinforcedTankBlockEntity;
@@ -48,6 +53,24 @@ public class ReactorTest {
                 helper.assertTrue(!controller(helper).isController(), "anything else inside still should");
                 helper.succeed();
             });
+        });
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void aSystemLinkAndLightsInsideKeepTheVatFormed(GameTestHelper helper) {
+        build(helper, 1, 4);
+        fuelColumn(helper, 0, 0, 2);
+        helper.setBlock(CENTER.offset(0, 3, 0), Instruments.SYSTEM_LINK.get().defaultBlockState()
+                .setValue(SystemLinkBlock.FACING, Direction.UP));
+        helper.setBlock(CENTER.offset(1, 2, 0), FlashlightRegistry.LIGHT.get());
+        helper.setBlock(CENTER.offset(-1, 2, 0), Blocks.LIGHT);
+
+        helper.runAfterDelay(25L, () -> {
+            helper.assertTrue(controller(helper).isController(), "a system link or light inside should not unform it");
+            var link = (SystemLinkBlockEntity) helper.getBlockEntity(CENTER.above(3));
+            helper.assertTrue(link.reading() != null && link.reading().kind() == SystemKind.FUEL_ROD,
+                    "the internal link should read the individual fuel rod");
+            helper.succeed();
         });
     }
 

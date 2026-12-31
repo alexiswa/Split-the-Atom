@@ -62,6 +62,10 @@ public final class StaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MEDICAL_GUARD = register("item.medical.guard");
     public static final DeferredHolder<SoundEvent, SoundEvent> MEDICAL_LANCET = register("item.medical.lancet");
     public static final DeferredHolder<SoundEvent, SoundEvent> MEDICAL_BEEP = register("item.medical.beep");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MEDICAL_RINSE = register("item.medical.rinse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MEDICAL_PAPER = register("item.medical.paper");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MEDICAL_TAP = register("item.medical.tap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MEDICAL_STAMP = register("item.medical.stamp");
     public static final DeferredHolder<SoundEvent, SoundEvent> WASTE_RUPTURE = register("block.waste.rupture");
     public static final DeferredHolder<SoundEvent, SoundEvent> SICK_RETCH = register("player.sick.retch");
     public static final DeferredHolder<SoundEvent, SoundEvent> SICK_HEARTBEAT = register("player.sick.heartbeat");

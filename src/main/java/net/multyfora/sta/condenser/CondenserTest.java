@@ -6,7 +6,6 @@ import net.multyfora.sta.heat.HeatTuning;
 import net.multyfora.sta.heat.WaterPhysics;
 import net.multyfora.sta.pipe.PipePressure;
 import net.multyfora.sta.tank.ReinforcedTankBlockEntity;
-import net.multyfora.sta.turbine.TurbineTuning;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -361,14 +360,14 @@ public class CondenserTest {
         helper.setBlock(pipe.above(), SplittheAtom.REINFORCED_FLUID_PIPE.get());
         helper.runAfterDelay(5L, () -> {
             PipePressure.Reading reading = PipePressure.nearestExhaust(helper.getLevel(),
-                    helper.absolutePos(pipe.above()), TurbineTuning.PORT_SCAN_BUDGET);
+                    helper.absolutePos(pipe.above()), HeatTuning.PIPE_SCAN_BUDGET);
             helper.assertTrue(reading.foundVessel(), "a pipe run off any face leads to the condenser");
             helper.assertTrue(reading.pressure() < 10.0D,
                     "and an exhaust there sees its vacuum, " + reading.pressure() + " kPa");
             helper.assertTrue(PipePressure.sinkAt(helper.getLevel(), helper.absolutePos(MIN.offset(1, 2, 1)))
                     .receiveSteam(80) == 80, "exhaust sent down the pipe goes in");
             helper.assertTrue(!PipePressure.nearest(helper.getLevel(), helper.absolutePos(pipe.above()),
-                    TurbineTuning.PORT_SCAN_BUDGET).foundVessel(),
+                    HeatTuning.PIPE_SCAN_BUDGET).foundVessel(),
                     "but a condenser is no source of steam for a turbine's inlet");
             helper.succeed();
         });

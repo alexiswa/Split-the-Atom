@@ -26,32 +26,36 @@ final class CentrifugeScenes {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("basic_centrifuge", "Making Uranium Hexafluoride");
         PonderFx.plate(scene);
-        scene.showBasePlate();
 
-        BlockPos centrifuge = util.grid().at(2, 1, 2);
-        Selection drive = util.select().position(2, 0, 2).add(util.select().position(3, 0, 3));
+        BlockPos centrifuge = util.grid().at(2, 2, 2);
+        Selection drive = util.select().position(2, 1, 2).add(util.select().position(3, 1, 3));
+        scene.showBasePlate();
         Selection machine = util.select().position(centrifuge);
-        Selection kinetics = drive.copy().add(machine);
-        Selection hopper = util.select().fromTo(3, 1, 2, 3, 2, 2);
-        Selection funnel = util.select().position(1, 1, 2);
+        Selection kinetics = util.select().position(centrifuge.below()).add(machine);
+        Selection hopper = util.select().fromTo(3, 2, 2, 3, 3, 2);
+        Selection funnel = util.select().position(1, 2, 2);
         Vec3 lid = util.vector().topOf(centrifuge);
         Vec3 side = util.vector().blockSurface(centrifuge, Direction.NORTH);
 
         scene.idle(10);
+        scene.world().showSection(drive, Direction.UP);
+        scene.idle(12);
         scene.world().showSection(machine, Direction.DOWN);
         scene.idle(20);
-        PonderFx.line(scene, "The Basic Centrifuge turns Yellowcake into Uranium Hexafluoride, and enriches it")
+        PonderFx.line(scene, "Open the Basic Centrifuge to load or unload it. Close the lid to run it")
                 .key().at(side).show();
 
-        scene.world().showSection(drive, Direction.UP);
-        scene.idle(10);
+        PonderFx.view(scene, 82, 19);
         scene.world().setKineticSpeed(kinetics, 64);
+        scene.world().setKineticSpeed(util.select().position(3, 1, 3), -32);
         scene.effects().rotationSpeedIndicator(centrifuge.below());
-        PonderFx.line(scene, "It takes Rotational Force from a shaft or cogwheel underneath, at 6 SU of stress per RPM")
+        PonderFx.line(scene, "Drive the bottom shaft. The large cog turns the small one twice as fast in the "
+                        + "opposite direction")
                 .key().at(util.vector().blockSurface(centrifuge, Direction.DOWN)).show();
-        PonderFx.line(scene, "It needs at least 32 RPM to spin up")
-                .color(PonderPalette.RED).at(util.vector().blockSurface(centrifuge.below(), Direction.WEST)).show();
+        PonderFx.line(scene, "The centrifuge needs at least 32 RPM and uses 6 SU per RPM")
+                .color(PonderPalette.RED).at(util.vector().topOf(util.grid().at(3, 1, 3))).show();
 
+        PonderFx.view(scene, -18, 54);
         scene.overlay().showControls(lid, Pointing.DOWN, 40).rightClick();
         scene.idle(7);
         scene.world().modifyBlock(centrifuge, s -> s.setValue(BasicCentrifugeBlock.OPEN, true), false);
@@ -79,12 +83,12 @@ final class CentrifugeScenes {
         scene.idle(7);
         scene.world().modifyBlock(centrifuge, s -> s.setValue(BasicCentrifugeBlock.OPEN, false), false);
         scene.world().setKineticSpeed(kinetics, 64);
+        scene.world().setKineticSpeed(util.select().position(3, 1, 3), -32);
         scene.idle(20);
         PonderFx.line(scene, "Close the lid again: it only spins with the lid sealed")
                 .key().at(lid).show();
 
-        int run = PonderFx.line(scene, "Each run turns one Yellowcake and one Fluoride into Uranium Hexafluoride at "
-                        + "1.08%% U-235. U-235 is the part of uranium that burns")
+        int run = PonderFx.line(scene, "Once the lid closes, the basin spins until the product is ready")
                 .at(side).showNoWait();
         scene.idle(run / 2);
         ItemStack hexafluoride = PonderItems.enriched(SplittheAtom.URANIUM_HEXAFLUORIDE.get(), 1, 1.08F);
@@ -93,7 +97,7 @@ final class CentrifugeScenes {
                 new ItemStack(SplittheAtom.NUCLEAR_WASTE.get(), 9));
         scene.idle(run / 2 + 10);
 
-        PonderFx.line(scene, "...and leaves 3 to 15 Nuclear Waste behind every time")
+        PonderFx.line(scene, "Leave room for waste too. Each run produces 3 to 15 pieces")
                 .color(PonderPalette.RED).at(side).show();
         PonderFx.line(scene, "At 256 RPM a run takes just over a second. At 32 RPM it takes ten")
                 .at(side).show();
@@ -113,23 +117,26 @@ final class CentrifugeScenes {
 
         scene.world().modifyBlock(centrifuge, s -> s.setValue(BasicCentrifugeBlock.OPEN, false), false);
         scene.world().setKineticSpeed(kinetics, 64);
+        scene.world().setKineticSpeed(util.select().position(3, 1, 3), -32);
         scene.idle(10);
+        PonderFx.view(scene, 24, 32);
         scene.world().showSection(hopper, Direction.WEST);
         scene.idle(10);
         scene.world().showSection(funnel, Direction.EAST);
         scene.idle(20);
-        PonderFx.line(scene, "Hoppers, Chutes and Funnels can load it too: each item goes into its own slot")
-                .key().at(util.vector().blockSurface(util.grid().at(3, 1, 2), Direction.NORTH)).show();
+        PonderFx.line(scene, "Feed the side with a Hopper, Chute or Funnel. Each input goes into its own slot")
+                .key().at(util.vector().blockSurface(util.grid().at(3, 2, 2), Direction.NORTH)).show();
 
         for (int i = 0; i < 3; i++) {
-            scene.world().createItemEntity(util.vector().centerOf(util.grid().at(1, 1, 2)).add(-0.3, -0.25, 0),
-                    util.vector().of(-0.08, 0.1, 0), i == 2
+            scene.world().createItemEntity(util.vector().centerOf(util.grid().at(1, 2, 2)).add(-0.3, -0.25, 0),
+                    new Vec3(-0.08, 0.1, 0), i == 2
                             ? new ItemStack(SplittheAtom.NUCLEAR_WASTE.get())
                             : PonderItems.enriched(SplittheAtom.URANIUM_HEXAFLUORIDE.get(), 1.08F));
             scene.idle(25);
         }
+        PonderFx.view(scene, -57, 26);
         PonderFx.line(scene, "Only finished hexafluoride and waste can be pulled back out")
-                .at(util.vector().blockSurface(util.grid().at(1, 1, 2), Direction.WEST)).show();
+                .at(util.vector().blockSurface(util.grid().at(1, 2, 2), Direction.WEST)).show();
         PonderFx.line(scene, "When the waste or product slot is full the centrifuge stops, so keep both emptied").color(PonderPalette.RED)
                 .at(util.vector().topOf(centrifuge)).show();
 
@@ -146,20 +153,19 @@ final class CentrifugeScenes {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("uranium_enrichment", "Enriching Uranium in a Cascade");
         PonderFx.plate(scene);
-        Selection cogs = util.select().fromTo(1, 0, 2, 5, 0, 2);
-        scene.world().showSection(util.select().layer(0).substract(cogs), Direction.UP);
+        scene.showBasePlate();
 
-        BlockPos first = util.grid().at(1, 1, 2);
-        BlockPos second = util.grid().at(3, 1, 2);
-        BlockPos third = util.grid().at(5, 1, 2);
+        BlockPos first = util.grid().at(1, 2, 2);
+        BlockPos second = util.grid().at(3, 2, 2);
+        BlockPos third = util.grid().at(5, 2, 2);
         BlockPos[] stages = { first, second, third };
         float[] grades = { 1.08F, 1.61F, 2.39F, 3.54F };
 
         scene.idle(10);
-        scene.world().showSection(util.select().fromTo(1, 0, 2, 2, 0, 2), Direction.UP);
+        scene.world().showSection(util.select().fromTo(1, 1, 2, 2, 1, 2), Direction.UP);
         scene.world().showSection(util.select().position(first), Direction.DOWN);
-        scene.world().setKineticSpeed(util.select().position(1, 0, 2), 64);
-        scene.world().setKineticSpeed(util.select().position(2, 0, 2), -64);
+        scene.world().setKineticSpeed(util.select().position(1, 1, 2), 64);
+        scene.world().setKineticSpeed(util.select().position(2, 1, 2), -64);
         scene.world().setKineticSpeed(util.select().position(first), 64);
         fill(scene, util, first, ItemStack.EMPTY, ItemStack.EMPTY,
                 PonderItems.enriched(SplittheAtom.URANIUM_HEXAFLUORIDE.get(), 2, 1.08F));
@@ -176,23 +182,24 @@ final class CentrifugeScenes {
         fill(scene, util, first, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
                 PonderItems.enriched(SplittheAtom.URANIUM_HEXAFLUORIDE.get(), 1.61F),
                 new ItemStack(SplittheAtom.NUCLEAR_WASTE.get()));
+        PonderFx.view(scene, -18, 48);
         scene.overlay().showControls(util.vector().topOf(first), Pointing.DOWN, 50)
                 .withItem(PonderItems.enriched(SplittheAtom.URANIUM_HEXAFLUORIDE.get(), 1.61F));
         scene.idle(pass / 2 + 10);
 
-        scene.world().showSection(util.select().fromTo(3, 0, 2, 5, 0, 2), Direction.UP);
+        scene.world().showSection(util.select().fromTo(3, 1, 2, 5, 1, 2), Direction.UP);
         scene.world().showSection(util.select().position(second), Direction.DOWN);
         scene.idle(5);
         scene.world().showSection(util.select().position(third), Direction.DOWN);
         scene.world().setKineticSpeed(util.select().position(second), 64);
         scene.world().setKineticSpeed(util.select().position(third), 64);
-        scene.world().setKineticSpeed(util.select().fromTo(3, 0, 2, 3, 0, 2).add(util.select().position(5, 0, 2)),
+        scene.world().setKineticSpeed(util.select().fromTo(3, 1, 2, 3, 1, 2).add(util.select().position(5, 1, 2)),
                 64);
-        scene.world().setKineticSpeed(util.select().position(4, 0, 2), -64);
+        scene.world().setKineticSpeed(util.select().position(4, 1, 2), -64);
         scene.idle(20);
 
-        PonderFx.line(scene, "Feed the product of one centrifuge into the next to build a cascade, with Funnels, "
-                        + "Chutes or Mechanical Arms")
+        PonderFx.view(scene, -7, 28);
+        PonderFx.line(scene, "Pass the output to the next centrifuge. Keep waste on a separate line")
                 .key().at(util.vector().topOf(second)).show();
 
         for (int i = 0; i < 3; i++) {
@@ -208,11 +215,11 @@ final class CentrifugeScenes {
                     .placeNearTarget();
             if (i < 2) {
                 scene.world().createItemEntity(util.vector().topOf(stages[i]).add(0, 0.2, 0),
-                        util.vector().of(0.11, 0.3, 0),
+                        new Vec3(0.11, 0.3, 0),
                         PonderItems.enriched(SplittheAtom.URANIUM_HEXAFLUORIDE.get(), grades[i + 1]));
             }
             scene.world().createItemEntity(util.vector().topOf(stages[i]).add(0, 0.2, 0),
-                    util.vector().of(0, 0.25, -0.1), new ItemStack(SplittheAtom.NUCLEAR_WASTE.get()));
+                    new Vec3(0, 0.25, -0.1), new ItemStack(SplittheAtom.NUCLEAR_WASTE.get()));
             scene.idle(60);
         }
         scene.idle(10);
@@ -225,13 +232,13 @@ final class CentrifugeScenes {
                         + "costs 131,072 Yellowcake. It will not go back in")
                 .color(PonderPalette.RED).at(util.vector().topOf(third)).show();
 
-        PonderFx.line(scene, "Only identical grades stack, so give each stage of the cascade its own grade, and filter "
-                        + "the waste out of the line")
+        PonderFx.view(scene, -43, 49);
+        PonderFx.line(scene, "Keep each stage separate. Only matching grades stack together")
                 .at(util.vector().topOf(second)).show();
         PonderFx.line(scene, "The grade stays with the uranium through crushing and pressing. A Fuel Rod takes the "
                         + "average grade of its pellets")
                 .color(PonderPalette.GREEN)
-                .at(util.vector().topOf(util.grid().at(3, 1, 2))).show();
+                .at(util.vector().topOf(util.grid().at(3, 2, 2))).show();
 
         PonderFx.line(scene, "Every pass leaves 3 to 15 Nuclear Waste. See the Nuclear Waste scene before you stockpile "
                         + "it")

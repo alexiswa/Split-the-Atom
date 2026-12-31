@@ -5,9 +5,12 @@ import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.casing.CasingPaint;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -20,6 +23,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 public class TurbineSteamChestBlock extends Block implements IBE<TurbineSteamChestBlockEntity>, IWrenchable,
@@ -28,7 +32,7 @@ public class TurbineSteamChestBlock extends Block implements IBE<TurbineSteamChe
     public TurbineSteamChestBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(FACING, net.minecraft.core.Direction.NORTH)
-                .setValue(ASSEMBLED, false));
+                .setValue(ASSEMBLED, false).setValue(CasingPaint.PAINT, CasingPaint.UNPAINTED));
     }
 
     @Override
@@ -43,12 +47,18 @@ public class TurbineSteamChestBlock extends Block implements IBE<TurbineSteamChe
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, ASSEMBLED);
+        builder.add(FACING, ASSEMBLED, CasingPaint.PAINT);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(FACING, TurbinePartBlock.placementFlow(context));
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+        return TurbineStructure.dye(stack, level, pos, player);
     }
 
     @Override

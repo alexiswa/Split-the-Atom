@@ -1,18 +1,56 @@
 {
   "variants": {
-    "facing=east": {
+    "opening=up,facing=east": {
       "model": "sta:block/turbine/steam_inlet"
     },
-    "facing=south": {
+    "opening=up,facing=south": {
       "model": "sta:block/turbine/steam_inlet",
       "y": 90
     },
-    "facing=west": {
+    "opening=up,facing=west": {
       "model": "sta:block/turbine/steam_inlet",
       "y": 180
     },
-    "facing=north": {
+    "opening=up,facing=north": {
       "model": "sta:block/turbine/steam_inlet",
+      "y": 270
+    },
+    "opening=down,facing=east": {
+      "model": "sta:block/turbine/steam_inlet",
+      "x": 180
+    },
+    "opening=down,facing=south": {
+      "model": "sta:block/turbine/steam_inlet",
+      "x": 180,
+      "y": 90
+    },
+    "opening=down,facing=west": {
+      "model": "sta:block/turbine/steam_inlet",
+      "x": 180,
+      "y": 180
+    },
+    "opening=down,facing=north": {
+      "model": "sta:block/turbine/steam_inlet",
+      "x": 180,
+      "y": 270
+    },
+    "opening=north": {
+      "model": "sta:block/turbine/steam_inlet",
+      "x": 90
+    },
+    "opening=east": {
+      "model": "sta:block/turbine/steam_inlet",
+      "x": 90,
+      "y": 90
+    },
+    "opening=south": {
+      "model": "sta:block/turbine/steam_inlet",
+      "x": 90,
+      "y": 180
+    },
+    "opening=west": {
+      "model": "sta:block/turbine/steam_inlet",
+      "x": 90,
       "y": 270
     }
   }

@@ -3,6 +3,10 @@
     "sta:hazmat_hood",
     "sta:hazmat_suit",
     "sta:hazmat_trousers",
-    "sta:hazmat_boots"
+    "sta:hazmat_boots",
+    "sta:netherite_hazmat_hood",
+    "sta:netherite_hazmat_suit",
+    "sta:netherite_hazmat_trousers",
+    "sta:netherite_hazmat_boots"
   ]
 }

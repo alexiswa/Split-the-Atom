@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.multyfora.sta.cable.EncasedCableBlock;
+import net.multyfora.sta.radiation.NetheriteHazmat;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
@@ -28,6 +29,18 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 
 @GameTestHolder(SplittheAtom.MODID)
 public class BlockLootTest {
+
+    @GameTest(template = "empty3x3x4")
+    public static void steelProductionFollowsTheCommonConfig(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        for (String path : List.of("mixing/steel_ingot", "pressing/steel_sheet")) {
+            boolean present = recipes.byKey(ResourceLocation.fromNamespaceAndPath(SplittheAtom.MODID, path)).isPresent();
+            helper.assertTrue(present == SteelEnabledCondition.enabled(), "unexpected recipe state for " + path);
+        }
+        helper.assertTrue(recipes.byKey(ResourceLocation.fromNamespaceAndPath(SplittheAtom.MODID, "steel_vat")).isPresent(),
+                "recipes consuming tagged steel must remain available");
+        helper.succeed();
+    }
 
     @GameTest(template = "empty3x3x4")
     public static void everyBlockDropsItselfToAPickaxe(GameTestHelper helper) {
@@ -41,7 +54,8 @@ public class BlockLootTest {
                 continue;
             }
             List<ItemStack> drops = drops(helper, block.defaultBlockState(), new ItemStack(Items.IRON_PICKAXE));
-            helper.assertTrue(drops.stream().anyMatch(stack -> stack.is(block.asItem())),
+            Item expected = block == NetheriteHazmat.TANK.get() ? NetheriteHazmat.SUIT.get() : block.asItem();
+            helper.assertTrue(drops.stream().anyMatch(stack -> stack.is(expected)),
                     BuiltInRegistries.BLOCK.getKey(block) + " should drop itself, dropped " + drops);
         }
         helper.succeed();
@@ -107,7 +121,11 @@ public class BlockLootTest {
         List<String> missing = new ArrayList<>();
         for (var holder : SplittheAtom.ITEMS.getEntries()) {
             ResourceLocation id = holder.getId();
-            if (!notCrafted.contains(id.getPath()) && !made.contains(holder.get())) {
+            if (!SteelEnabledCondition.enabled()
+                    && (holder == SplittheAtom.STEEL_INGOT || holder == SplittheAtom.STEEL_SHEET)) {
+                continue;
+            }
+            if (holder != NetheriteHazmat.PLACEABLE && !notCrafted.contains(id.getPath()) && !made.contains(holder.get())) {
                 missing.add(id.toString());
             }
         }

@@ -1,0 +1,29 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "sta:block/smart_piston_support"
+    },
+    "facing=up": {
+      "model": "sta:block/smart_piston_support",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "sta:block/smart_piston_support",
+      "x": 270
+    },
+    "facing=east": {
+      "model": "sta:block/smart_piston_support",
+      "x": 270,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sta:block/smart_piston_support",
+      "x": 90
+    },
+    "facing=west": {
+      "model": "sta:block/smart_piston_support",
+      "x": 270,
+      "y": 270
+    }
+  }
+}

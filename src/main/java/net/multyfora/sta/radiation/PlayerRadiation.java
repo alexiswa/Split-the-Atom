@@ -101,6 +101,23 @@ public final class PlayerRadiation {
                 && hourAccumulator <= 0.0D && sampleCount == 0 && !rolled;
     }
 
+    void inheritHalfDose(PlayerRadiation previous) {
+        lifetime = previous.lifetime * 0.5D;
+        skinDose = previous.skinDose * 0.5D;
+        external = previous.external * 0.5D;
+        internal = previous.internal * 0.5D;
+        radioiodine = previous.radioiodine * 0.5D;
+        hourAccumulator = previous.hourAccumulator * 0.5D;
+        hourClock = previous.hourClock;
+        for (int i = 0; i < history.length; i++) {
+            history[i] = previous.history[i] * 0.5D;
+        }
+        rolled = previous.rolled;
+        body.inheritHalfInjury(previous.body);
+        body.step(previous.pendingBody * 0.5D, previous.pendingSkin * 0.5D, 0.0D, Physiology.Care.NONE);
+        phase = body.phase(Physiology.Phase.HEALTHY);
+    }
+
     public void reset() {
         copyFrom(new PlayerRadiation());
     }

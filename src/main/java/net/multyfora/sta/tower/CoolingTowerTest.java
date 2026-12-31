@@ -1,5 +1,11 @@
 package net.multyfora.sta.tower;
 
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.fluids.pump.PumpBlock;
+import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
+import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
+import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
+
 import net.multyfora.sta.SplittheAtom;
 import net.multyfora.sta.fluid.StaFluids;
 import net.multyfora.sta.heat.HeatTuning;
@@ -211,6 +217,135 @@ public class CoolingTowerTest {
                     == CoolingTowerTuning.SPRAY_RATE - 50, "which sprays no more than its nozzles can");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void aSmallFeedReachesEverySpray(GameTestHelper helper) {
+        for (int dx = 0; dx < 3; dx++) {
+            column(helper, dx, 0);
+        }
+        IFluidHandler inlet = handler(helper, nozzle(0, 0));
+        helper.assertTrue(inlet.fill(water(60), FluidAction.SIMULATE) == 60, "the header can take 60 mB");
+        helper.assertTrue(inlet.fill(water(60), FluidAction.EXECUTE) == 60, "simulation left room for the feed");
+        for (int dx = 0; dx < 3; dx++) {
+            int held = at(helper, FOOT.east(dx)).getWater();
+            helper.assertTrue(held == 20, "spray " + dx + " should deliver 20 mB, got " + held);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void aBrokenHeaderStopsSharingImmediately(GameTestHelper helper) {
+        for (int dx = 0; dx < 3; dx++) {
+            column(helper, dx, 0);
+        }
+        IFluidHandler inlet = handler(helper, nozzle(0, 0));
+        helper.assertTrue(inlet.fill(water(300), FluidAction.SIMULATE) == 300, "three connected sprays");
+        helper.setBlock(nozzle(1, 0), Blocks.AIR);
+        helper.assertTrue(inlet.fill(water(300), FluidAction.EXECUTE) == 100, "water crossed a missing spray");
+        helper.assertTrue(at(helper, FOOT.east(2)).getWater() == 0, "isolated basin stayed dry");
+        helper.setBlock(nozzle(1, 0), SplittheAtom.COOLING_TOWER_SPRAY.get());
+        helper.assertTrue(inlet.fill(water(300), FluidAction.EXECUTE) == 200, "reconnected without resetting limits");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void tricklesRotateAcrossInlets(GameTestHelper helper) {
+        column(helper, 0, 0);
+        column(helper, 1, 0);
+        column(helper, 1, 1);
+        for (int i = 0; i < 9; i++) {
+            IFluidHandler inlet = handler(helper, nozzle(i % 2, i % 2));
+            helper.assertTrue(inlet.fill(water(1), FluidAction.SIMULATE) == 1, "can take a trickle");
+            helper.assertTrue(inlet.fill(water(1), FluidAction.EXECUTE) == 1, "accepted a trickle");
+        }
+        for (BlockPos pos : new BlockPos[] { FOOT, FOOT.east(), FOOT.east().south() }) {
+            helper.assertTrue(at(helper, pos).getWater() == 3, "uneven trickle at " + pos);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void limitedAndBlockedSpraysRedistributeTheirShare(GameTestHelper helper) {
+        for (int dx = 0; dx < 5; dx++) {
+            column(helper, dx, 0);
+        }
+        helper.setBlock(FOOT.above(), Blocks.STONE);
+        handler(helper, FOOT.east()).fill(water(CoolingTowerTuning.BASIN_CAPACITY), FluidAction.EXECUTE);
+        handler(helper, FOOT.east(3)).fill(water(CoolingTowerTuning.BASIN_CAPACITY - 5), FluidAction.EXECUTE);
+        IFluidHandler inlet = handler(helper, nozzle(0, 0));
+        helper.assertTrue(inlet.fill(water(500), FluidAction.SIMULATE) == 205, "two open sprays and 5 mB of room");
+        helper.assertTrue(inlet.fill(water(125), FluidAction.EXECUTE) == 125, "all 125 mB accepted");
+        helper.assertTrue(at(helper, FOOT).getWater() == 0, "no water through stone");
+        helper.assertTrue(at(helper, FOOT.east(3)).getWater() == CoolingTowerTuning.BASIN_CAPACITY, "filled last 5 mB");
+        helper.assertTrue(at(helper, FOOT.east(2)).getWater() == 60 && at(helper, FOOT.east(4)).getWater() == 60,
+                "remaining water split between working sprays");
+        helper.assertTrue(handler(helper, nozzle(4, 0)).fill(water(500), FluidAction.EXECUTE) == 80,
+                "a second inlet sees the same per-tick limits");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void smallInjectionsStillEvaporateWater(GameTestHelper helper) {
+        column(helper, 0, 0);
+        CoolingTowerBlockEntity spray = at(helper, nozzle(0, 0));
+        double warm = HeatTuning.AMBIENT_TEMPERATURE + 60.0D;
+        for (int i = 0; i < 100; i++) {
+            spray.sprayWarm(1, warm);
+        }
+        double removed = 100 * HeatTuning.TANK_LIQUID_SPECIFIC_HEAT * (warm - spray.getOutletTemperature());
+        int lost = (int) (removed / CoolingTowerTuning.EVAPORATION_HEAT);
+        helper.assertTrue(lost > 0 && at(helper, FOOT).getWater() == 100 - lost, "fractional losses accumulate");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void aMechanicalPumpFeedsTheWholeRow(GameTestHelper helper) {
+        for (int dx = 0; dx < 3; dx++) {
+            column(helper, dx, 0);
+        }
+        BlockPos pump = nozzle(0, 0).west();
+        BlockPos supply = pump.west();
+        BlockPos motor = pump.north().west();
+        helper.setBlock(supply, SplittheAtom.COOLING_TOWER_BASIN.get());
+        handler(helper, supply).fill(water(8000), FluidAction.EXECUTE);
+        helper.setBlock(pump, AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(PumpBlock.FACING, Direction.EAST));
+        helper.setBlock(pump.north(), AllBlocks.COGWHEEL.getDefaultState()
+                .setValue(RotatedPillarKineticBlock.AXIS, Direction.Axis.X));
+        helper.runAfterDelay(5L, () -> {
+            helper.assertTrue(at(helper, supply).getWater() == 8000, "a stopped pump leaves the supply alone");
+            helper.setBlock(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                    .setValue(CreativeMotorBlock.FACING, Direction.EAST));
+            ((CreativeMotorBlockEntity) helper.getBlockEntity(motor)).generatedSpeed.setValue(64);
+        });
+        helper.runAfterDelay(70L, () -> {
+            double first = at(helper, nozzle(0, 0)).getFlow();
+            helper.assertTrue(first > 0 && first < 100, "expected a partial feed, got " + first);
+            for (int dx = 1; dx < 3; dx++) {
+                double other = at(helper, nozzle(dx, 0)).getFlow();
+                helper.assertTrue(Math.abs(first - other) < 1, "uneven pump flow: " + first + " and " + other);
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty16x32x16")
+    public static void repeatedSmallFillsReachAllSixtyFourSprays(GameTestHelper helper) {
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                column(helper, x, z);
+            }
+        }
+        IFluidHandler inlet = handler(helper, nozzle(0, 0));
+        for (int i = 0; i < 32; i++) {
+            helper.assertTrue(inlet.fill(water(50), FluidAction.EXECUTE) == 50, "header accepted the feed");
+        }
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                helper.assertTrue(at(helper, FOOT.offset(x, 0, z)).getWater() == 25, "uneven feed at " + x + ", " + z);
+            }
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "empty16x32x16")

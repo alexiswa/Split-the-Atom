@@ -1,37 +1,89 @@
 {
-  "variants": {
-    "port=none": {
-      "model": "sta:block/reactor_glass_casing"
+  "multipart": [
+    {
+      "apply": {
+        "model": "sta:block/reactor_glass_casing"
+      }
     },
-    "port=input,facing=north": {
-      "model": "sta:block/vat_fluid_input"
+    {
+      "when": {
+        "port": "input",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "sta:block/glass_vat_fluid_input",
+        "y": 0
+      }
     },
-    "port=input,facing=east": {
-      "model": "sta:block/vat_fluid_input",
-      "y": 90
+    {
+      "when": {
+        "port": "input",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "sta:block/glass_vat_fluid_input",
+        "y": 90
+      }
     },
-    "port=input,facing=south": {
-      "model": "sta:block/vat_fluid_input",
-      "y": 180
+    {
+      "when": {
+        "port": "input",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "sta:block/glass_vat_fluid_input",
+        "y": 180
+      }
     },
-    "port=input,facing=west": {
-      "model": "sta:block/vat_fluid_input",
-      "y": 270
+    {
+      "when": {
+        "port": "input",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "sta:block/glass_vat_fluid_input",
+        "y": 270
+      }
     },
-    "port=output,facing=north": {
-      "model": "sta:block/vat_fluid_output"
+    {
+      "when": {
+        "port": "output",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "sta:block/glass_vat_fluid_output",
+        "y": 0
+      }
     },
-    "port=output,facing=east": {
-      "model": "sta:block/vat_fluid_output",
-      "y": 90
+    {
+      "when": {
+        "port": "output",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "sta:block/glass_vat_fluid_output",
+        "y": 90
+      }
     },
-    "port=output,facing=south": {
-      "model": "sta:block/vat_fluid_output",
-      "y": 180
+    {
+      "when": {
+        "port": "output",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "sta:block/glass_vat_fluid_output",
+        "y": 180
+      }
     },
-    "port=output,facing=west": {
-      "model": "sta:block/vat_fluid_output",
-      "y": 270
+    {
+      "when": {
+        "port": "output",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "sta:block/glass_vat_fluid_output",
+        "y": 270
+      }
     }
-  }
+  ]
 }

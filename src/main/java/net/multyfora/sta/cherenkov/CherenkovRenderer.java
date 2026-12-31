@@ -179,6 +179,9 @@ public final class CherenkovRenderer {
                 && stage != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             return;
         }
+        if (event.getCamera().getClass().getName().equals("net.mehvahdjukaar.moonlight.core.client.DummyCamera")) {
+            return;
+        }
         boolean shaderPack = BurstRenderTypes.isExternalShaderPackActive();
         if (!copyStage && (stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) != shaderPack) {
             return;
@@ -356,7 +359,7 @@ public final class CherenkovRenderer {
         int radius = reactor.shape.radius();
         int height = reactor.shape.height();
         SmartFluidTank tank = vat.getTank();
-        float fill = vat.fill();
+        float fill = vat.visualFill();
         boolean hasFluid = !tank.getFluid().isEmpty() && fill > 0.002F;
         float surface = fill * (height - 1);
 
@@ -506,7 +509,7 @@ public final class CherenkovRenderer {
             return null;
         }
         SmartFluidTank tank = vat.getTank();
-        float fill = tank.getCapacity() <= 0 ? 0.0F : Math.min(1.0F, tank.getFluidAmount() / (float) tank.getCapacity());
+        float fill = vat.visualFill();
         boolean hasFluid = !tank.getFluid().isEmpty() && fill > 0.002F;
 
         float scale = glow.scale;

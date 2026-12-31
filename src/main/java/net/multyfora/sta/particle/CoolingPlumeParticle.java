@@ -35,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.fml.ModList;
 
 @OnlyIn(Dist.CLIENT)
 public class CoolingPlumeParticle extends Particle {
@@ -114,6 +115,9 @@ public class CoolingPlumeParticle extends Particle {
         super(level, site.centreX(), site.baseY() + 1.0D, site.centreZ());
         this.site = site;
         this.hasPhysics = false;
+        if (ModList.get().isLoaded("flerovium")) {
+            setBoundingBox(AABB.INFINITE);
+        }
         this.lifetime = Integer.MAX_VALUE;
         this.lastTick = level.getGameTime();
         resetBox();
@@ -420,6 +424,10 @@ public class CoolingPlumeParticle extends Particle {
             boxMaxY = maxY;
             boxMaxZ = maxZ;
         }
+        double reachX = Math.max(x - boxMinX, boxMaxX - x);
+        double reachZ = Math.max(z - boxMinZ, boxMaxZ - z);
+        bbWidth = (float) (2.0D * Math.max(reachX, reachZ));
+        bbHeight = (float) (2.0D * Math.max(y - boxMinY, boxMaxY - y));
     }
 
     @Override

@@ -6,7 +6,9 @@ import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.multyfora.sta.SplittheAtom;
 import net.multyfora.sta.accumulator.AccumulatorBlock;
+import net.multyfora.sta.cable.CableConnectorBlockEntity;
 import net.multyfora.sta.cable.CableJunctionBlock;
+import net.multyfora.sta.cable.ConnectorMode;
 import net.multyfora.sta.cable.CableShape;
 import net.multyfora.sta.cable.EncasedCableBlock;
 
@@ -61,38 +63,39 @@ final class ElectricScenes {
         scene.idle(15);
         PonderFx.line(scene, "The Electric Generator turns Rotational Force into FE, the energy most tech mods run on")
                 .key().at(bigFront).show();
-        PonderFx.line(scene, "Like an Item Vault, generator blocks join into one machine: 1x1, 3x3 or 5x5 across, "
-                        + "and up to 10 blocks long")
+        PonderFx.line(scene, "Build a 1×1, 3×3 or 5×5 face. Extend it along the shaft for up to 10 blocks")
                 .at(util.vector().blockSurface(util.grid().at(1, 1, 0), Direction.NORTH)).show();
 
+        PonderFx.view(scene, -57, 21);
         scene.world().showSection(bigShaft, Direction.EAST);
         scene.idle(10);
         scene.world().setKineticSpeed(bigShaft.copy().add(big), 64);
         scene.world().setKineticSpeed(smallShaft.copy().add(small), 64);
         scene.effects().rotationSpeedIndicator(util.grid().at(3, 2, 4));
-        PonderFx.line(scene, "Its shaft runs down the middle. Drive it from either end; it lines up with a shaft "
-                        + "you place it against")
+        PonderFx.line(scene, "Drive the centre shaft from either end. A shaft placed first sets the generator axis")
                 .at(util.vector().blockSurface(util.grid().at(3, 2, 4), Direction.NORTH)).show();
 
         PonderFx.line(scene, "It never overstresses a network: it takes only the stress the other sources can spare, "
                         + "up to 4096 SU per generator block")
                 .key().at(bigFront).show();
 
+        PonderFx.view(scene, -26, 48);
         scene.overlay().showScrollInput(dial, Direction.UP, 140);
-        PonderFx.line(scene, "The dial on its terminal box sets the mode. Ω, Alternator, is the default: "
-                        + "it generates")
+        PonderFx.line(scene, "Scroll the terminal dial to Ω for Alternator mode")
                 .key().at(dial).show();
         PonderFx.line(scene, "In Alternator mode, turn the dial up to let it take more of the spare stress, "
                         + "or down to leave some for other machines")
                 .at(dial).show();
 
+        PonderFx.view(scene, 32, 24);
         scene.world().showSection(output, Direction.WEST);
         scene.idle(15);
         for (int x = 7; x <= 9; x++) {
             PonderFx.sparks(scene, util.vector().centerOf(util.grid().at(x, 2, 4)), 0.3F, 300);
         }
-        int push = PonderFx.line(scene, "While it generates, it pushes FE into whatever touches it. A Cable Connector "
-                        + "carries it off, here into an Accumulator")
+        PonderFx.path(scene, PonderPalette.GREEN, 145, util.vector().topOf(util.grid().at(7, 2, 4)),
+                util.vector().topOf(util.grid().at(9, 2, 4)));
+        int push = PonderFx.line(scene, "Follow the cable from the output connector to the Accumulator. Watch its charge rise")
                 .key().at(util.vector().topOf(util.grid().at(7, 2, 4))).showNoWait();
         for (int level = 1; level <= 4; level++) {
             scene.idle(push / 5);
@@ -100,6 +103,7 @@ final class ElectricScenes {
         }
         scene.idle(push / 5 + 10);
 
+        PonderFx.view(scene, -12, 31);
         PonderFx.line(scene, "Every SU it takes for a tick becomes 0.125 FE, less losses: a 1x1 keeps 85%%, "
                         + "a 3x3 92%% and a 5x5 97%%")
                 .at(util.vector().blockSurface(util.grid().at(5, 3, 3), Direction.UP)).show();
@@ -124,6 +128,7 @@ final class ElectricScenes {
         Selection input = util.select().fromTo(7, 2, 4, 10, 2, 4).add(util.select().position(10, 1, 4));
         Selection bank = util.select().fromTo(10, 1, 4, 10, 2, 4);
         Selection motor = big.copy().add(bigShaft);
+        BlockPos sink = util.grid().at(9, 2, 4);
         BlockPos terminal = util.grid().at(4, 3, 4);
         Vec3 dial = util.vector().topOf(terminal);
         Vec3 front = util.vector().blockSurface(util.grid().at(5, 2, 3), Direction.NORTH);
@@ -135,26 +140,32 @@ final class ElectricScenes {
         scene.world().showSection(input, Direction.WEST);
         scene.idle(20);
 
-        PonderFx.line(scene, "Use a generator as a motor to run Create machines far from your turbines, with FE "
-                        + "carried over cables")
+        PonderFx.line(scene, "A motor takes FE from a cable and drives a shaft")
                 .key().at(front).show();
 
+        PonderFx.view(scene, -24, 50);
         scene.overlay().showScrollInput(dial, Direction.UP, 120);
-        PonderFx.line(scene, "Scroll the dial past Ω to a speed, clockwise or anticlockwise, and it becomes an "
-                        + "Electric Motor")
+        PonderFx.line(scene, "Scroll past Ω to select a speed and direction")
                 .key().at(dial).show();
-        scene.world().setKineticSpeed(motor, 64);
-        scene.effects().rotationSpeedIndicator(util.grid().at(3, 2, 4));
-        scene.idle(10);
         PonderFx.line(scene, "A motor never generates, and an alternator never drives")
                 .at(dial).show();
 
+        PonderFx.view(scene, 38, 26);
+        scene.overlay().showScrollInput(util.vector().topOf(sink), Direction.UP, 70);
+        scene.idle(10);
+        scene.world().modifyBlockEntity(sink, CableConnectorBlockEntity.class, be -> be.setMode(ConnectorMode.PULL));
+        PonderFx.path(scene, PonderPalette.OUTPUT, 130, util.vector().topOf(util.grid().at(9, 2, 4)),
+                util.vector().topOf(util.grid().at(7, 2, 4)));
         for (int x = 7; x <= 9; x++) {
             PonderFx.sparks(scene, util.vector().centerOf(util.grid().at(x, 2, 4)), 0.3F, 240);
         }
-        PonderFx.line(scene, "Feed it FE through a connector. Set the Accumulator's connector to Pull "
-                        + "(see Cable Connector Modes)")
-                .at(util.vector().topOf(util.grid().at(8, 2, 4))).show();
+        PonderFx.line(scene, "Set the connector on the Accumulator to Pull. It supplies FE to the motor")
+                .at(util.vector().topOf(sink)).show();
+        PonderFx.view(scene, -47, 22);
+        scene.world().setKineticSpeed(motor, 64);
+        scene.effects().rotationSpeedIndicator(util.grid().at(3, 2, 4));
+        charge(scene, bank, 3);
+        scene.idle(10);
         PonderFx.line(scene, "It drives its shaft at the dialled speed for as long as the FE lasts")
                 .at(util.vector().blockSurface(util.grid().at(3, 2, 4), Direction.NORTH)).show();
 
@@ -164,12 +175,13 @@ final class ElectricScenes {
         PonderFx.line(scene, "Turning SU into FE and back loses some: through two 3x3 generators you get back about 85%%")
                 .at(front).show();
 
+        PonderFx.view(scene, -7, 31);
         charge(scene, bank, 1);
         scene.world().setKineticSpeed(motor, 32);
         scene.idle(15);
         charge(scene, bank, 0);
         scene.world().setKineticSpeed(motor, 0);
-        PonderFx.line(scene, "When the FE runs out, it stops")
+        PonderFx.line(scene, "An empty bank stops supplying FE. The motor stops when its own buffer runs out")
                 .color(PonderPalette.RED).at(front).show();
         scene.markAsFinished();
     }
@@ -192,10 +204,11 @@ final class ElectricScenes {
         scene.world().showSection(bank, Direction.DOWN);
         scene.world().setKineticSpeed(generator, 64);
         scene.idle(20);
-        PonderFx.line(scene, "An Electric Generator here, to charge that Accumulator")
+        PonderFx.line(scene, "Connect this rotating generator to the empty Accumulator")
                 .outline(generator.copy().add(bank)).at(util.vector().blockSurface(util.grid().at(1, 1, 3),
                         Direction.NORTH)).show();
 
+        PonderFx.view(scene, -8, 27);
         scene.world().showSection(util.select().position(source), Direction.EAST);
         scene.idle(5);
         scene.world().showSection(util.select().position(sink), Direction.WEST);
@@ -209,10 +222,9 @@ final class ElectricScenes {
             scene.idle(4);
         }
         scene.idle(10);
-        PonderFx.line(scene, "Lay a cable run between them. A cable joins at most two neighbours, so a run never "
-                        + "branches by accident")
+        PonderFx.line(scene, "Fill the gap with cable. Each piece joins at most two neighbours")
                 .key().at(util.vector().topOf(middle)).show();
-        PonderFx.line(scene, "Cable ends join up on their own. A Wrench re-routes a cable")
+        PonderFx.line(scene, "Use a Wrench to change which neighbours a cable joins")
                 .at(util.vector().topOf(util.grid().at(6, 1, 3))).show();
 
         PonderFx.flow(scene, ParticleTypes.ELECTRIC_SPARK, 0.5F, 260, util.vector().centerOf(source),
@@ -226,6 +238,7 @@ final class ElectricScenes {
         }
         scene.idle(flowing / 4 + 10);
 
+        PonderFx.view(scene, 26, 48);
         Vec3 pigAt = util.vector().of(5.5, 1, 4.6);
         scene.world().createEntity(level -> {
             Pig pig = EntityType.PIG.create(level);
@@ -248,6 +261,7 @@ final class ElectricScenes {
                         + "flow stops").color(PonderPalette.RED)
                 .at(util.vector().topOf(middle)).show();
 
+        PonderFx.view(scene, -17, 37);
         scene.overlay().showControls(util.vector().topOf(middle), Pointing.DOWN, 40)
                 .withItem(new ItemStack(Items.KELP))
                 .rightClick();
@@ -266,8 +280,7 @@ final class ElectricScenes {
                 .setValue(EncasedCableBlock.INSULATED, true);
         scene.world().modifyBlock(util.grid().at(6, 1, 3), s -> CableShape.copySides(s, encased), false);
         scene.idle(10);
-        PonderFx.line(scene, "Right-click with Andesite, Copper, Brass or Steel Casing to encase a cable. A Wrench "
-                        + "takes the casing back off")
+        PonderFx.line(scene, "Apply a casing to protect the run. A Wrench removes the casing")
                 .key().at(util.vector().topOf(util.grid().at(6, 1, 3))).show();
         charge(scene, bank, 4);
         scene.markAsFinished();
@@ -284,39 +297,64 @@ final class ElectricScenes {
         Selection bank = util.select().fromTo(9, 1, 3, 9, 2, 3);
         Vec3 box = util.vector().topOf(sink);
 
+        Selection secondBank = util.select().fromTo(2, 1, 3, 2, 2, 3);
+        Selection generator = util.select().fromTo(0, 1, 3, 2, 1, 3);
+        BlockState cell = SplittheAtom.ACCUMULATOR.get().defaultBlockState()
+                .setValue(AccumulatorBlock.CHARGE, 3);
+        scene.world().setBlock(util.grid().at(2, 1, 3), cell.setValue(AccumulatorBlock.TOP, false), false);
+        scene.world().setBlock(util.grid().at(2, 2, 3), cell.setValue(AccumulatorBlock.BOTTOM, false), false);
         charge(scene, bank, 1);
         scene.idle(10);
-        scene.world().showSection(util.select().fromTo(0, 1, 0, 10, 3, 6), Direction.DOWN);
-        scene.world().setKineticSpeed(util.select().fromTo(0, 1, 3, 2, 1, 3), 64);
+        scene.world().showSection(util.select().fromTo(2, 1, 3, 9, 2, 3), Direction.DOWN);
         scene.idle(20);
 
         Vec3 from = util.vector().centerOf(source);
         Vec3 to = util.vector().centerOf(sink);
 
         scene.overlay().showScrollInput(box, Direction.UP, 80);
-        PonderFx.line(scene, "Every Cable Connector has a mode, set by scrolling the value box on its body")
+        PonderFx.line(scene, "Scroll the value box on the connector beside the Accumulator to set its mode")
                 .key().at(box).show();
 
-        PonderFx.Line auto = PonderFx.line(scene, "Auto, the default, passes FE both ways. Two storage blocks joined by "
-                        + "Auto connectors even out their charge")
+        PonderFx.view(scene, -12, 39);
+        PonderFx.Line auto = PonderFx.line(scene, "Auto allows transfer in either direction. Two storage banks in Auto balance their "
+                        + "charge")
                 .key().at(box);
         PonderFx.flow(scene, ParticleTypes.ELECTRIC_SPARK, 0.4F, auto.duration(), from, to);
         PonderFx.flow(scene, ParticleTypes.ELECTRIC_SPARK, 0.4F, auto.duration(), to, from);
-        PonderFx.path(scene, PonderPalette.WHITE, auto.duration(), from.add(0, 0.4, 0), to.add(0, 0.4, 0));
-        auto.show();
+        PonderFx.path(scene, PonderPalette.WHITE, auto.duration(), from.add(0, 0.45, 0), to.add(0, 0.45, 0));
+        PonderFx.path(scene, PonderPalette.WHITE, auto.duration(), to.add(0, 0.8, 0), from.add(0, 0.8, 0));
+        int balance = auto.showNoWait();
+        scene.idle(balance / 3);
+        charge(scene, secondBank, 2);
+        charge(scene, bank, 2);
+        scene.idle(balance - balance / 3 + 10);
 
         scene.overlay().showScrollInput(box, Direction.UP, 50);
         scene.idle(10);
-        PonderFx.Line pull = PonderFx.line(scene, "Pull draws FE out of its machine, up to 65,536 FE a tick. Use it on "
-                        + "storage you want to empty")
+        PonderFx.view(scene, 36, 28);
+        scene.world().modifyBlockEntity(sink, CableConnectorBlockEntity.class, be -> be.setMode(ConnectorMode.PULL));
+        PonderFx.Line pull = PonderFx.line(scene, "Pull takes up to 65,536 FE per tick out of the attached machine")
                 .color(PonderPalette.OUTPUT).at(box);
         PonderFx.flow(scene, ParticleTypes.ELECTRIC_SPARK, 0.6F, pull.duration(), to, from);
         PonderFx.path(scene, PonderPalette.OUTPUT, pull.duration(), to.add(0, 0.4, 0), from.add(0, 0.4, 0));
-        pull.show();
+        int transfer = pull.showNoWait();
+        scene.idle(transfer / 3);
+        charge(scene, bank, 1);
+        charge(scene, secondBank, 3);
+        scene.idle(transfer - transfer / 3 + 10);
+
+        scene.world().hideSection(secondBank, Direction.UP);
+        scene.idle(20);
+        scene.world().restoreBlocks(secondBank);
+        scene.world().showSection(generator, Direction.DOWN);
+        scene.world().setKineticSpeed(generator, 64);
+        scene.idle(15);
 
         scene.overlay().showScrollInput(box, Direction.UP, 50);
         scene.idle(10);
-        PonderFx.Line push = PonderFx.line(scene, "Push only ever feeds its machine, and never takes FE back out")
+        PonderFx.view(scene, -29, 28);
+        scene.world().modifyBlockEntity(sink, CableConnectorBlockEntity.class, be -> be.setMode(ConnectorMode.PUSH));
+        PonderFx.Line push = PonderFx.line(scene, "Push sends FE into the attached machine and blocks the reverse direction")
                 .color(PonderPalette.INPUT).at(box);
         PonderFx.flow(scene, ParticleTypes.ELECTRIC_SPARK, 0.6F, push.duration(), from, to);
         PonderFx.path(scene, PonderPalette.INPUT, push.duration(), from.add(0, 0.4, 0), to.add(0, 0.4, 0));
@@ -332,9 +370,14 @@ final class ElectricScenes {
         }
         scene.idle(fill / 4 + 10);
 
+        PonderFx.view(scene, 18, 34);
+        scene.overlay().showScrollInput(box, Direction.UP, 70);
+        scene.idle(10);
+        scene.world().modifyBlockEntity(sink, CableConnectorBlockEntity.class, be -> be.setMode(ConnectorMode.PULL));
+        PonderFx.path(scene, PonderPalette.OUTPUT, 150, to.add(0, 0.4, 0), from.add(0, 0.4, 0));
         PonderFx.line(scene, "Auto never pulls from a generator or feeds a motor. For a motor, set the bank's "
                         + "connector to Pull")
-                .color(PonderPalette.RED).at(util.vector().topOf(source)).show();
+                .color(PonderPalette.RED).at(box).show();
         scene.markAsFinished();
     }
 
@@ -362,9 +405,11 @@ final class ElectricScenes {
         scene.idle(15);
         PonderFx.line(scene, "A cable joins only two neighbours. To branch a line, use a Cable Splitter")
                 .key().at(util.vector().topOf(junction)).show();
-        PonderFx.line(scene, "Its big copper socket is the way in...")
+        PonderFx.view(scene, -58, 24);
+        PonderFx.line(scene, "Connect the supply to the large copper socket")
                 .color(PonderPalette.INPUT).at(util.vector().blockSurface(junction, Direction.WEST)).show();
 
+        PonderFx.view(scene, -14, 60);
         scene.world().showSection(east, Direction.WEST);
         scene.world().showSection(north, Direction.SOUTH);
         scene.world().showSection(south, Direction.NORTH);
@@ -377,8 +422,7 @@ final class ElectricScenes {
                 util.vector().centerOf(util.grid().at(5, 1, 1)));
         PonderFx.flow(scene, ParticleTypes.ELECTRIC_SPARK, 0.3F, 200, centre,
                 util.vector().centerOf(util.grid().at(5, 1, 7)));
-        int share = PonderFx.line(scene, "...and its three brass sockets are the ways out. It shares the FE evenly "
-                        + "between them")
+        int share = PonderFx.line(scene, "The three brass sockets share the output. Watch the three banks charge together")
                 .color(PonderPalette.OUTPUT).at(util.vector().blockSurface(junction, Direction.NORTH)).showNoWait();
         for (int level = 1; level <= 3; level++) {
             scene.idle(share / 4);
@@ -391,13 +435,17 @@ final class ElectricScenes {
                         + "backwards through one")
                 .at(util.vector().topOf(junction)).show();
 
+        PonderFx.view(scene, -47, 28);
         scene.overlay().showControls(util.vector().topOf(junction), Pointing.DOWN, 40)
                 .withItem(AllItems.WRENCH.asStack())
                 .rightClick();
         scene.idle(7);
+        scene.world().hideSection(north.copy().add(south), Direction.UP);
+        scene.idle(15);
         scene.world().modifyBlock(junction, s -> s.setValue(CableJunctionBlock.AXIS, Direction.Axis.Z), false);
         scene.idle(10);
-        PonderFx.line(scene, "Turn it with a Wrench, or sneak while placing it on a floor or ceiling to lay it flat")
+        PonderFx.line(scene, "Wrench the junction to change its plane. Reconnect the branches to the new socket "
+                        + "positions")
                 .key().at(util.vector().topOf(junction)).show();
         scene.overlay().showControls(util.vector().topOf(junction), Pointing.DOWN, 30)
                 .withItem(AllItems.WRENCH.asStack())
@@ -406,6 +454,9 @@ final class ElectricScenes {
         scene.world().modifyBlock(junction, s -> s.setValue(CableJunctionBlock.AXIS, Direction.Axis.Y), false);
         scene.idle(20);
 
+        PonderFx.view(scene, -27, 56);
+        scene.world().showSection(north.copy().add(south), Direction.DOWN);
+        scene.idle(15);
         scene.world().setBlock(junction, SplittheAtom.CABLE_MERGER.get().defaultBlockState()
                 .setValue(CableJunctionBlock.FACING, Direction.WEST)
                 .setValue(CableJunctionBlock.AXIS, Direction.Axis.Y), true);
@@ -419,8 +470,7 @@ final class ElectricScenes {
                 centre);
         PonderFx.flow(scene, ParticleTypes.ELECTRIC_SPARK, 0.3F, 200, centre,
                 util.vector().centerOf(util.grid().at(2, 1, 4)));
-        PonderFx.line(scene, "The Cable Merger is the reverse: three copper sockets in, one big brass socket out. "
-                        + "Use it to gather several generators onto one line")
+        PonderFx.line(scene, "A Merger reverses the layout. Three copper inputs feed one brass output")
                 .key().at(util.vector().topOf(junction)).show();
         scene.markAsFinished();
     }
@@ -450,9 +500,11 @@ final class ElectricScenes {
                 .key().at(front).show();
         PonderFx.line(scene, "Every block holds 2,000,000 FE, so a full 5x5x16 bank holds 800 million")
                 .at(front).show();
-        PonderFx.line(scene, "Placing one on top of a wide bank fills the whole layer. Sneak to place just one")
+        PonderFx.view(scene, -12, 47);
+        PonderFx.line(scene, "Place a block on the bank to add a full layer. Sneak to add a single block")
                 .at(front).show();
 
+        PonderFx.view(scene, -65, 24);
         scene.world().showSection(input, Direction.EAST);
         scene.idle(10);
         PonderFx.sparks(scene, util.vector().centerOf(util.grid().at(1, 1, 3)), 0.4F, 80);
@@ -460,13 +512,12 @@ final class ElectricScenes {
             charge(scene, bank, level);
             scene.idle(15);
         }
-        PonderFx.line(scene, "A connector can go on any face. The gauges on its sides fill up like a liquid as it "
-                        + "charges")
+        PonderFx.line(scene, "Connect a cable on any face. The gauges rise as the bank charges")
                 .key().at(util.vector().blockSurface(util.grid().at(2, 3, 2), Direction.WEST)).show();
-        PonderFx.line(scene, "It never pushes FE out by itself: put a connector on Pull to draw from it, or on Push "
-                        + "to fill it")
+        PonderFx.line(scene, "Set the connector to Pull to discharge the bank")
                 .at(util.vector().topOf(util.grid().at(1, 1, 3))).show();
 
+        PonderFx.view(scene, -22, 19);
         scene.world().showSection(comparator, Direction.DOWN);
         scene.idle(10);
         scene.world().modifyBlock(comparatorPos, s -> s.setValue(ComparatorBlock.POWERED, true), false);
@@ -478,6 +529,7 @@ final class ElectricScenes {
         scene.world().destroyBlock(util.grid().at(2, 4, 2));
         scene.world().destroyBlock(util.grid().at(3, 4, 3));
         scene.idle(15);
+        PonderFx.view(scene, -46, 43);
         PonderFx.line(scene, "Breaking blocks off a bank leaves every remaining block its share of the charge")
                 .at(util.vector().topOf(util.grid().at(3, 3, 2))).show();
         scene.world().restoreBlocks(util.select().fromTo(2, 4, 2, 3, 4, 3));

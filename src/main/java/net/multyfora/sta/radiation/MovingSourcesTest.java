@@ -46,8 +46,7 @@ public class MovingSourcesTest {
         return points.stream().anyMatch(p -> p.pos().distanceTo(at) < 0.75D && p.emission().total() > 0.0D);
     }
 
-    @GameTest(template = TEMPLATE, batch = "radiation_contraption", timeoutTicks = 400)
-    public static void aContraptionCarriesItsSourcesAndItsCargoShields(GameTestHelper helper) {
+    private static BlockPos piston(GameTestHelper helper) {
         BlockPos piston = new BlockPos(7, 4, 7);
         for (int i = 1; i <= 3; i++) {
             helper.setBlock(piston.below(i), AllBlocks.PISTON_EXTENSION_POLE.getDefaultState()
@@ -56,11 +55,10 @@ public class MovingSourcesTest {
         helper.setBlock(piston, AllBlocks.STICKY_MECHANICAL_PISTON.getDefaultState()
                 .setValue(BlockStateProperties.FACING, Direction.UP)
                 .setValue(DirectionalAxisKineticBlock.AXIS_ALONG_FIRST_COORDINATE, true));
-        helper.setBlock(piston.above(), SplittheAtom.FUEL_ROD.get());
-        helper.setBlock(piston.above(2), Blocks.IRON_BLOCK);
-        helper.setBlock(piston.above(3), Blocks.CHEST);
-        ((ChestBlockEntity) helper.getBlockEntity(piston.above(3)))
-                .setItem(0, new ItemStack(SplittheAtom.NUCLEAR_WASTE.get(), 16));
+        return piston;
+    }
+
+    private static void startPiston(GameTestHelper helper, BlockPos piston) {
         BlockPos motor = piston.east();
         helper.setBlock(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState()
                 .setValue(CreativeMotorBlock.FACING, Direction.WEST));
@@ -69,6 +67,45 @@ public class MovingSourcesTest {
                 creative.generatedSpeed.setValue(8);
             }
         });
+    }
+
+    @GameTest(template = TEMPLATE, batch = "radiation_drum", timeoutTicks = 400)
+    public static void aPistonMovesAFilledDrumWithoutLosingItsWaste(GameTestHelper helper) {
+        BlockPos piston = piston(helper);
+        drum(helper, piston.above());
+        startPiston(helper, piston);
+        ServerLevel level = helper.getLevel();
+        AABB area = new AABB(helper.absolutePos(piston)).inflate(6.0D);
+        boolean[] emitted = {false};
+        helper.onEachTick(() -> {
+            for (var entity : level.getEntitiesOfClass(AbstractContraptionEntity.class, area)) {
+                for (var entry : entity.getContraption().getBlocks().entrySet()) {
+                    if (entry.getValue().state().is(SplittheAtom.NUCLEAR_WASTE_DRUM.get())) {
+                        Vec3 at = entity.toGlobalVector(Vec3.atCenterOf(entry.getKey()), 1.0F);
+                        if (at.y > helper.absolutePos(piston).getY() + 2.5D) {
+                            emitted[0] |= sourceNear(RadiationExposure.gather(level, at, 8, 64), at);
+                        }
+                    }
+                }
+            }
+            if (level.getBlockEntity(helper.absolutePos(piston.above(4))) instanceof WasteDrumBlockEntity moved) {
+                helper.assertTrue(emitted[0], "moving drum did not emit");
+                helper.assertTrue(moved.waste() == WASTE, "waste was lost in transit");
+                helper.assertBlockNotPresent(SplittheAtom.NUCLEAR_WASTE_DRUM.get(), piston.above());
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = "radiation_contraption", timeoutTicks = 400)
+    public static void aContraptionCarriesItsSourcesAndItsCargoShields(GameTestHelper helper) {
+        BlockPos piston = piston(helper);
+        helper.setBlock(piston.above(), SplittheAtom.FUEL_ROD.get());
+        helper.setBlock(piston.above(2), Blocks.IRON_BLOCK);
+        helper.setBlock(piston.above(3), Blocks.CHEST);
+        ((ChestBlockEntity) helper.getBlockEntity(piston.above(3)))
+                .setItem(0, new ItemStack(SplittheAtom.NUCLEAR_WASTE.get(), 16));
+        startPiston(helper, piston);
         ServerLevel level = helper.getLevel();
         AABB area = new AABB(helper.absolutePos(BlockPos.ZERO)).expandTowards(16.0D, 32.0D, 16.0D);
         long[] since = {-1L};

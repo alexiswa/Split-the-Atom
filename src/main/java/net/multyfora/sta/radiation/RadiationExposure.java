@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.multyfora.sta.compat.curios.CuriosGeiger;
 import net.multyfora.sta.compat.sable.SableCompat;
 
 import net.minecraft.core.BlockPos;
@@ -62,6 +63,16 @@ public final class RadiationExposure {
             ItemStack stack = player.getItemBySlot(slot);
             if (!stack.isEmpty()) {
                 total.merge(RadiationSources.stack(stack, now), atBody ? invSquare(RadiationConfig.wornDistance()) : 1.0D);
+            }
+        }
+        var equipped = CuriosGeiger.equipped(player);
+        if (equipped != null) {
+            double scale = atBody ? invSquare(RadiationConfig.wornDistance()) : 1.0D;
+            for (int i = 0; i < equipped.getSlots(); i++) {
+                ItemStack stack = equipped.getStackInSlot(i);
+                if (!stack.isEmpty()) {
+                    total.merge(RadiationSources.stack(stack, now), scale);
+                }
             }
         }
         return total;

@@ -33,7 +33,8 @@
     "sounds": [
       {
         "name": "sta:nuke/blast",
-        "stream": false
+        "volume": 0.42,
+        "stream": true
       }
     ]
   },
@@ -42,7 +43,8 @@
     "sounds": [
       {
         "name": "sta:nuke/blast_far",
-        "stream": false
+        "volume": 0.38,
+        "stream": true
       }
     ]
   },
@@ -228,7 +230,8 @@
   "item.medical.swallow": {
     "subtitle": "subtitles.sta.item.medical.swallow",
     "sounds": [
-      "sta:medical/swallow"
+      "sta:medical/swallow",
+      "sta:medical/swallow2"
     ]
   },
   "block.waste.rupture": {
@@ -358,6 +361,32 @@
     "subtitle": "subtitles.sta.item.medical.beep",
     "sounds": [
       "sta:medical/beep"
+    ]
+  },
+  "item.medical.rinse": {
+    "subtitle": "subtitles.sta.item.medical.rinse",
+    "sounds": [
+      "sta:medical/rinse"
+    ]
+  },
+  "item.medical.paper": {
+    "subtitle": "subtitles.sta.item.medical.paper",
+    "sounds": [
+      "sta:medical/paper1",
+      "sta:medical/paper2"
+    ]
+  },
+  "item.medical.tap": {
+    "subtitle": "subtitles.sta.item.medical.tap",
+    "sounds": [
+      "sta:medical/tap1",
+      "sta:medical/tap2"
+    ]
+  },
+  "item.medical.stamp": {
+    "subtitle": "subtitles.sta.item.medical.stamp",
+    "sounds": [
+      "sta:medical/stamp"
     ]
   },
   "item.geiger.click_muffled": {

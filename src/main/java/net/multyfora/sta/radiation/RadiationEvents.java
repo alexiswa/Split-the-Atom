@@ -138,6 +138,14 @@ public final class RadiationEvents {
     }
 
     @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        if (event.isWasDeath() && event.getEntity() instanceof ServerPlayer player
+                && player.level().getGameRules().getBoolean(RadiationRegistry.KEEP_RADIATION)) {
+            RadiationRegistry.data(player).inheritHalfDose(RadiationRegistry.data(event.getOriginal()));
+        }
+    }
+
+    @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         RadiationExposure.forget(event.getEntity().getUUID());
         DosimeterItem.forget(event.getEntity().getUUID());

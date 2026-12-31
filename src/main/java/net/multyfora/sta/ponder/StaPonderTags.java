@@ -1,5 +1,7 @@
 package net.multyfora.sta.ponder;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import net.multyfora.sta.SplittheAtom;
@@ -8,11 +10,14 @@ import net.multyfora.sta.radiation.RadiationRegistry;
 import net.createmod.catnip.registry.RegisteredObjectsHelper;
 import net.createmod.ponder.api.registration.MultiTagBuilder;
 import net.createmod.ponder.api.registration.PonderTagRegistrationHelper;
+import net.createmod.ponder.api.scene.PonderStoryBoard;
+import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 
 public final class StaPonderTags {
 
+    public static final ResourceLocation SPLIT_THE_ATOM = loc("split_the_atom");
     public static final ResourceLocation NUCLEAR_FUEL = loc("nuclear_fuel");
     public static final ResourceLocation REACTOR = loc("fission_reactor");
     public static final ResourceLocation STEAM_CYCLE = loc("steam_cycle");
@@ -29,6 +34,22 @@ public final class StaPonderTags {
 
     public static void register(PonderTagRegistrationHelper<ResourceLocation> helper) {
         PonderTagRegistrationHelper<ItemLike> items = helper.withKeyFunction(RegisteredObjectsHelper::getKeyOrThrow);
+
+        helper.registerTag(SPLIT_THE_ATOM)
+                .addToIndex()
+                .item(SplittheAtom.NUCLEAR_WASTE.get(), true, false)
+                .title("Split the Atom")
+                .description("Browse all Split the Atom scenes.")
+                .register();
+
+        Set<PonderStoryBoard> indexed = new HashSet<>();
+        for (var registration : PonderIndex.getSceneAccess().getRegisteredEntries()) {
+            var entry = registration.getValue();
+            if (SplittheAtom.MODID.equals(entry.getNamespace()) && indexed.add(entry.getBoard())) {
+                helper.addTagToComponent(entry.getComponent(), SPLIT_THE_ATOM);
+                entry.highlightTag(SPLIT_THE_ATOM);
+            }
+        }
 
         helper.registerTag(NUCLEAR_FUEL)
                 .addToIndex()

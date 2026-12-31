@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import org.joml.Quaternionf;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityVisual;
 import com.simibubi.create.content.kinetics.base.RotatingInstance;
 import com.simibubi.create.foundation.render.AllInstanceTypes;
@@ -32,9 +33,13 @@ public class GeneratorVisual extends KineticBlockEntityVisual<GeneratorBlockEnti
     private final RotatingInstance[] spinningArray;
     private final List<TransformedInstance> fixed = new ArrayList<>();
 
+    private final List<GeneratorFoot> feet;
+    private final BlockPos[] supports;
+    private final TransformedInstance[] mounts;
+
     public GeneratorVisual(VisualizationContext context, GeneratorBlockEntity blockEntity, float partialTick) {
         super(context, blockEntity, partialTick);
-        Quaternionf facing = GeneratorPieces.facing(blockState.getValue(GeneratorBlock.HORIZONTAL_AXIS));
+        Quaternionf facing = GeneratorPieces.facing(blockState.getValue(GeneratorBlock.AXIS));
         for (GeneratorPieces.Piece piece : GeneratorPieces.of(blockState)) {
             Model model = Models.partial(piece.model(), piece, GeneratorVisual::place);
             if (piece.spins()) {
@@ -51,6 +56,34 @@ public class GeneratorVisual extends KineticBlockEntityVisual<GeneratorBlockEnti
             }
         }
         spinningArray = spinning.toArray(RotatingInstance[]::new);
+        feet = GeneratorFoot.of(blockState);
+        supports = new BlockPos[feet.size()];
+        mounts = new TransformedInstance[feet.size()];
+        for (int i = 0; i < feet.size(); i++) {
+            supports[i] = feet.get(i).support(pos, blockState.getValue(GeneratorBlock.CORE));
+        }
+        updateFeet();
+    }
+
+    private void updateFeet() {
+        for (int i = 0; i < feet.size(); i++) {
+            boolean supported = GeneratorFoot.supported(level, supports[i]);
+            if (supported == (mounts[i] != null)) {
+                continue;
+            }
+            if (!supported) {
+                fixed.remove(mounts[i]);
+                mounts[i].delete();
+                mounts[i] = null;
+                continue;
+            }
+            Model model = Models.partial(GeneratorPieces.foot(blockState));
+            TransformedInstance mount = instancerProvider().instancer(InstanceTypes.TRANSFORMED, model).createInstance();
+            mount.translate(getVisualPosition()).center().rotate(Axis.YP.rotationDegrees(feet.get(i).angle)).uncenter();
+            mount.light(GeneratorPieces.light(level, pos, blockState)).setChanged();
+            fixed.add(mount);
+            mounts[i] = mount;
+        }
     }
 
     private static void place(GeneratorPieces.Piece piece, PoseStack poseStack) {
@@ -76,6 +109,7 @@ public class GeneratorVisual extends KineticBlockEntityVisual<GeneratorBlockEnti
 
     @Override
     public void tick(Context context) {
+        updateFeet();
         applyOverstressEffect(blockEntity, spinningArray);
     }
 

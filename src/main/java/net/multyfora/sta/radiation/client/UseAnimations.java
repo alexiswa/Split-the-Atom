@@ -3,6 +3,7 @@ package net.multyfora.sta.radiation.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
+import net.multyfora.sta.radiation.NetheriteHazmat;
 import net.multyfora.sta.radiation.RadiationRegistry;
 
 import net.minecraft.client.Minecraft;
@@ -55,6 +56,8 @@ public final class UseAnimations {
         event.registerItem(HazmatArmorModel.EXTENSIONS, RadiationRegistry.HAZMAT_HOOD.get(),
                 RadiationRegistry.HAZMAT_SUIT.get(), RadiationRegistry.HAZMAT_TROUSERS.get(),
                 RadiationRegistry.HAZMAT_BOOTS.get());
+        event.registerItem(HazmatArmorModel.NETHERITE_EXTENSIONS, NetheriteHazmat.HOOD.get(),
+                NetheriteHazmat.SUIT.get(), NetheriteHazmat.TROUSERS.get(), NetheriteHazmat.BOOTS.get());
     }
 
     private static float used(LivingEntity entity, float partial) {

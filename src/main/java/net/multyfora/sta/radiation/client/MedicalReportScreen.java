@@ -3,8 +3,10 @@ package net.multyfora.sta.radiation.client;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ThreadLocalRandom;
 
 import net.multyfora.sta.SplittheAtom;
+import net.multyfora.sta.StaSounds;
 import net.multyfora.sta.radiation.PlayerRadiation;
 import net.multyfora.sta.radiation.RadiationFormat;
 
@@ -27,7 +29,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
@@ -134,7 +136,7 @@ public class MedicalReportScreen extends Screen {
     protected void init() {
         if (opened == 0L) {
             opened = Util.getMillis();
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.85F, 0.9F));
+            play(StaSounds.MEDICAL_PAPER.get(), 0.94F, 0.65F);
         }
         marks.clear();
         for (int i = 0; i < 3; i++) {
@@ -157,6 +159,11 @@ public class MedicalReportScreen extends Screen {
         }
     }
 
+    private void play(SoundEvent sound, float pitch, float volume) {
+        float variation = ThreadLocalRandom.current().nextFloat(0.97F, 1.03F);
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch * variation, volume));
+    }
+
     @Override
     public boolean isPauseScreen() {
         return false;
@@ -166,7 +173,7 @@ public class MedicalReportScreen extends Screen {
     public void onClose() {
         if (closingAt < 0L) {
             closingAt = Util.getMillis();
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.25F, 0.7F));
+            play(StaSounds.MEDICAL_PAPER.get(), 1.14F, 0.55F);
         }
     }
 
@@ -195,7 +202,7 @@ public class MedicalReportScreen extends Screen {
         yaw.velocity += nx * 70.0F;
         pitch.velocity -= ny * 60.0F;
         push.velocity -= 110.0F;
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PUT, 1.4F, 0.35F));
+        play(StaSounds.MEDICAL_TAP.get(), 1.0F, 0.45F);
         return true;
     }
 
@@ -216,12 +223,12 @@ public class MedicalReportScreen extends Screen {
         float age = age();
         animate(mouseX, mouseY, dt, age);
         super.render(graphics, mouseX, mouseY, partialTick);
-        if (!stamped && age >= STAMP_AT) {
+        if (!stamped && closingAt < 0L && age >= STAMP_AT) {
             stamped = true;
             push.velocity -= 150.0F;
             pitch.velocity += 22.0F;
             roll.velocity -= 9.0F;
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PUT, 0.75F, 1.0F));
+            play(StaSounds.MEDICAL_STAMP.get(), 0.96F, 0.75F);
         }
         shadow(graphics);
         graphics.flush();

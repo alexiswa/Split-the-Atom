@@ -7,6 +7,7 @@ import net.multyfora.sta.heat.HeatTuning;
 import net.multyfora.sta.instrument.Alarm;
 import net.multyfora.sta.instrument.Channel;
 import net.multyfora.sta.instrument.Instruments;
+import net.multyfora.sta.instrument.InstrumentBlock;
 import net.multyfora.sta.instrument.SystemKind;
 import net.multyfora.sta.instrument.SystemLinkBlockEntity;
 import net.multyfora.sta.instrument.SystemReading;
@@ -68,11 +69,10 @@ final class InstrumentScenes {
         scene.idle(10);
         scene.world().showSection(pressuriser, Direction.DOWN);
         scene.idle(15);
-        PonderFx.line(scene, "Every part of a plant can be watched from a control room: reactor vats, steam "
-                        + "generators, turbines, pressurisers, condensers, cooling towers, pumps, generators and "
-                        + "accumulators")
+        PonderFx.line(scene, "Use a System Link to watch this Pressuriser from a control room")
                 .key().at(pressuriserFront).show();
 
+        PonderFx.view(scene, -55, 45);
         scene.world().showSection(link, Direction.DOWN);
         scene.idle(15);
         PonderFx.line(scene, "Place a System Link on any block of the machine. It reads it twice a second, and its "
@@ -82,10 +82,10 @@ final class InstrumentScenes {
         scene.overlay().showControls(linkTop, Pointing.DOWN, 60).rightClick()
                 .withItem(Instruments.ANALOGUE_GAUGE.get().asItem().getDefaultInstance());
         scene.idle(10);
-        PonderFx.line(scene, "Right-click the System Link with an instrument, then place the instrument anywhere "
-                        + "within 128 blocks")
+        PonderFx.line(scene, "Right-click the link with a gauge, then place the gauge within 128 blocks")
                 .at(linkTop).show();
 
+        PonderFx.view(scene, -5, 17);
         scene.world().showSection(wall, Direction.DOWN);
         scene.idle(10);
         scene.world().showSection(screen, Direction.NORTH);
@@ -104,8 +104,8 @@ final class InstrumentScenes {
             scene.idle(8);
         }
         Vec3 screenFace = util.vector().blockSurface(util.grid().at(3, 2, 5), Direction.NORTH);
-        PonderFx.line(scene, "Readout Screens list every reading of the system. Right-click to switch to its alarms, "
-                        + "or to one value with a trend graph")
+        PonderFx.line(scene, "The screen follows pressure as the shaft speeds up. Right-click for alarms or a trend "
+                        + "graph")
                 .key().at(screenFace).show();
         PonderFx.line(scene, "Analogue Gauges and Level Meters follow one value. Right-click to choose which; a "
                         + "Comparator reads how full the scale is")
@@ -117,22 +117,24 @@ final class InstrumentScenes {
         feed(scene, link, reading(target * 0.8D, lower, 32.0F, true));
         scene.idle(10);
         Vec3 lampFace = util.vector().blockSurface(util.grid().at(3, 3, 5), Direction.NORTH);
-        PonderFx.line(scene, "Warning Lights watch one alarm, or any fault. They glow while it lasts, flash for red "
-                        + "alarms and give off a redstone signal")
+        PonderFx.line(scene, "Slowing the shaft opens the vent. The Warning Light signals the alarm with redstone")
                 .key().color(PonderPalette.RED).at(lampFace).show();
         PonderFx.line(scene, "Annunciator Panels show six alarms at once. A second panel can show the next six")
                 .at(util.vector().blockSurface(util.grid().at(4, 3, 5), Direction.NORTH)).show();
         feed(scene, link, reading(lower, lower, 32.0F, false));
         scene.idle(20);
 
+        PonderFx.view(scene, 29, 27);
         scene.world().showSection(cased, Direction.DOWN);
         scene.idle(15);
         Vec3 casedTop = util.vector().topOf(util.grid().at(6, 1, 4));
-        PonderFx.line(scene, "Placed against a wall an instrument sits flat; placed on top of a block it stands in "
-                        + "a deeper case. A Wrench switches between the two")
+        PonderFx.line(scene, "A wall mount sits flat. A floor mount has a deeper case. Wrench a wall instrument to "
+                        + "switch styles")
                 .key().at(casedTop).show();
-        scene.overlay().showControls(casedTop, Pointing.DOWN, 40).rightClick().withItem(AllItems.WRENCH.asStack());
-        scene.idle(50);
+        scene.overlay().showControls(screenFace, Pointing.DOWN, 40).rightClick().withItem(AllItems.WRENCH.asStack());
+        scene.idle(10);
+        scene.world().modifyBlocks(screen, s -> s.setValue(InstrumentBlock.FLAT, false), false);
+        scene.idle(40);
         scene.markAsFinished();
     }
 }

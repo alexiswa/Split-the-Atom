@@ -76,8 +76,9 @@ public final class RadiationProcessor {
         double days = (double) delta / RadiationConfig.bioDayTicks();
 
         double internalRate = (data.internal + data.radioiodine) * RadiationConfig.internalCoeff();
-        double body = reading.body() + data.external * RadiationConfig.externalGamma() + internalRate;
-        double skin = reading.skin + data.external * RadiationConfig.externalBeta() + body;
+        double transmission = ProtectiveGear.transmission(player);
+        double body = reading.body() * transmission + data.external * RadiationConfig.externalGamma() + internalRate;
+        double skin = reading.skin * transmission + data.external * RadiationConfig.externalBeta() + body;
         data.doseRate = body;
         data.skinRate = skin;
         data.ambientRate = reading.detector();

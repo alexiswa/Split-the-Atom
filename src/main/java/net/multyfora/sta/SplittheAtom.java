@@ -2,6 +2,8 @@ package net.multyfora.sta;
 
 
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.api.contraption.ContraptionType;
+import com.simibubi.create.api.registry.CreateRegistries;
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.decoration.encasing.EncasingRegistry;
 import com.simibubi.create.content.decoration.encasing.CasingBlock;
@@ -17,6 +19,7 @@ import net.multyfora.sta.flashlight.FlashlightBeams;
 import net.multyfora.sta.flashlight.FlashlightClient;
 import net.multyfora.sta.flashlight.FlashlightRegistry;
 import net.multyfora.sta.burns.SteamBurns;
+import net.multyfora.sta.compat.computercraft.ComputerCraftCompat;
 import net.multyfora.sta.compat.sable.SableCompat;
 import net.multyfora.sta.bomb.BombChunkLoading;
 import net.multyfora.sta.bomb.BombConfig;
@@ -51,6 +54,8 @@ import net.multyfora.sta.compat.simulated.SimulatedBombAssembly;
 import net.multyfora.sta.compat.simulated.SteelCableClient;
 import net.multyfora.sta.compat.simulated.SteelCableItem;
 import net.multyfora.sta.casing.SteelCasingClient;
+import net.multyfora.sta.vat.NozzleWrench;
+import net.multyfora.sta.vat.NozzleWrenchClient;
 import net.multyfora.sta.palette.PegmatitePalette;
 import net.multyfora.sta.palette.PegmatitePaletteClient;
 import net.multyfora.sta.turbine.TurbineCasingBlock;
@@ -117,9 +122,12 @@ import net.multyfora.sta.instrument.InstrumentClient;
 import net.multyfora.sta.instrument.Instruments;
 import net.multyfora.sta.siren.SirenClient;
 import net.multyfora.sta.siren.Sirens;
-import net.multyfora.sta.heat.WaterHeat;
 import net.multyfora.sta.particle.StaParticleRegistration;
 import net.multyfora.sta.particle.StaParticles;
+import net.multyfora.sta.piston.SmartPistonBlock;
+import net.multyfora.sta.piston.SmartPistonBlockEntity;
+import net.multyfora.sta.piston.SmartPistonContraption;
+import net.multyfora.sta.piston.SmartPistonRenderer;
 import net.multyfora.sta.pressuriser.PressuriserBlock;
 import net.multyfora.sta.pressuriser.PressuriserBlockEntity;
 import net.multyfora.sta.pressuriser.PressuriserClient;
@@ -426,6 +434,24 @@ public class SplittheAtom {
                     .of(ReinforcedFluidPipeBlockEntity::new, REINFORCED_FLUID_PIPE.get(),
                             ENCASED_REINFORCED_FLUID_PIPE.get())
                     .build(null));
+
+    private static final DeferredRegister<ContraptionType> CONTRAPTIONS =
+            DeferredRegister.create(CreateRegistries.CONTRAPTION_TYPE, MODID);
+    public static final DeferredHolder<ContraptionType, ContraptionType> SMART_PISTON_CONTRAPTION =
+            CONTRAPTIONS.register("smart_piston", () -> new ContraptionType(SmartPistonContraption::new));
+
+    public static final DeferredBlock<SmartPistonBlock> SMART_PISTON = BLOCKS.register("smart_piston",
+            () -> new SmartPistonBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                    .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK)
+                    .isRedstoneConductor((state, level, pos) -> false)));
+    public static final DeferredBlock<SmartPistonBlock.Head> SMART_PISTON_HEAD = BLOCKS.register("smart_piston_head",
+            () -> new SmartPistonBlock.Head(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                    .noOcclusion().noLootTable()));
+    public static final DeferredItem<BlockItem> SMART_PISTON_ITEM = ITEMS.registerItem(
+            "smart_piston", properties -> new BlockItem(SMART_PISTON.get(), properties));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SmartPistonBlockEntity>> SMART_PISTON_ENTITY =
+            BLOCK_ENTITIES.register("smart_piston", () -> BlockEntityType.Builder
+                    .of(SmartPistonBlockEntity::new, SMART_PISTON.get()).build(null));
 
     public static final DeferredBlock<PressuriserBlock> PRESSURISER = BLOCKS.register(
             "pressuriser", () -> new PressuriserBlock(
@@ -775,8 +801,10 @@ public class SplittheAtom {
                         output.accept(URANIUM_OXIDE_POWDER.get());
                         output.accept(FUEL_PELLET.get());
                         output.accept(ZIRCONIUM_INGOT.get());
-                        output.accept(STEEL_INGOT.get());
-                        output.accept(STEEL_SHEET.get());
+                        if (SteelEnabledCondition.enabled()) {
+                            output.accept(STEEL_INGOT.get());
+                            output.accept(STEEL_SHEET.get());
+                        }
                         output.accept(FUEL_ROD_ITEM.get());
                         output.accept(CONTROL_ROD_ITEM.get());
                         output.accept(CONTROL_ROD_GUIDE_ITEM.get());
@@ -787,6 +815,7 @@ public class SplittheAtom {
                         output.accept(CORIUM_ITEM.get());
                         output.accept(NUCLEAR_WASTE_DRUM_ITEM.get());
                         output.accept(REINFORCED_TANK_ITEM.get());
+                        output.accept(SMART_PISTON_ITEM.get());
                         output.accept(PRESSURISER_ITEM.get());
                         output.accept(REINFORCED_FLUID_PIPE_ITEM.get());
                         output.accept(INDUSTRIAL_PUMP_ITEM.get());
@@ -840,8 +869,10 @@ public class SplittheAtom {
         modEventBus.addListener(this::commonSetup);
         BombChunkLoading.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.CLIENT, StaClientConfig.SPEC);
+        modContainer.registerConfig(ModConfig.Type.COMMON, SteelEnabledCondition.SPEC, "sta-common.toml");
         modContainer.registerConfig(ModConfig.Type.COMMON, RadiationConfig.SPEC, "sta-radiation.toml");
         modContainer.registerConfig(ModConfig.Type.COMMON, WorldgenConfig.SPEC, "sta-worldgen.toml");
+        modContainer.registerConfig(ModConfig.Type.SERVER, Burnup.SPEC, "sta-reactor.toml");
         modContainer.registerConfig(ModConfig.Type.SERVER, BombConfig.SPEC, "sta-bombs.toml");
         if (FMLEnvironment.dist.isClient()) {
             StaVisualsPrompt.register(modContainer);
@@ -854,6 +885,7 @@ public class SplittheAtom {
             NukeClient.registerClientHooks(modEventBus);
             RadiationClient.registerClientHooks(modEventBus);
             FlashlightClient.registerClientHooks(modEventBus);
+            modEventBus.addListener(StaTooltips::onClientSetup);
             modEventBus.addListener(TurbineClient::onClientSetup);
             StaHints.register();
             modEventBus.addListener(CoolingTowerClient::registerBlockColors);
@@ -861,6 +893,7 @@ public class SplittheAtom {
             modEventBus.addListener(CondenserClient::registerItemColors);
             modEventBus.addListener(FuelRodClient::registerBlockColors);
             modEventBus.addListener(FuelRodClient::registerItemColors);
+            modEventBus.addListener(SmartPistonRenderer::onClientSetup);
             modEventBus.addListener(PressuriserClient::onClientSetup);
             modEventBus.addListener(GeneratorClient::onClientSetup);
             modEventBus.addListener(CableClient::onClientSetup);
@@ -873,17 +906,21 @@ public class SplittheAtom {
             modEventBus.addListener(MineralBrineClientExtensions::onClientSetup);
             modEventBus.addListener(NuclearBombClient::onRegisterClientExtensions);
             NuclearBombClient.init();
+            NozzleWrenchClient.init();
             PonderIndex.addPlugin(new StaPonderPlugin());
         }
 
         Instruments.init();
+        NozzleWrench.init();
         Sirens.init();
         PegmatitePalette.init();
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
+        CONTRAPTIONS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         StaFeatures.FEATURES.register(modEventBus);
+        DepositEnabledCondition.CONDITIONS.register("steel_enabled", () -> SteelEnabledCondition.CODEC);
         DepositEnabledCondition.CONDITIONS.register(modEventBus);
         StaFluids.FLUIDS.register(modEventBus);
         StaFluids.FLUID_TYPES.register(modEventBus);
@@ -912,6 +949,9 @@ public class SplittheAtom {
         modEventBus.addListener(GeneratorBlockEntity::registerCapabilities);
         modEventBus.addListener(CableConnectorBlockEntity::registerCapabilities);
         modEventBus.addListener(AccumulatorBlockEntity::registerCapabilities);
+        if (ModList.get().isLoaded("computercraft")) {
+            ComputerCraftCompat.init(modEventBus);
+        }
 
         NeoForge.EVENT_BUS.addListener(StaCommands::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(Enrichment::onTooltip);
@@ -990,6 +1030,7 @@ public class SplittheAtom {
         event.registerBlockEntityRenderer(FUEL_ROD_ENTITY.get(), FuelRodRenderer::new);
         event.registerBlockEntityRenderer(FUEL_GRAPPLE_ENTITY.get(), FuelGrappleRenderer::new);
         TurbineClient.registerRenderers(event);
+        event.registerBlockEntityRenderer(SMART_PISTON_ENTITY.get(), SmartPistonRenderer::new);
         PressuriserClient.registerRenderers(event);
         GeneratorClient.registerRenderers(event);
         if (SteelCables.LOADED) {
@@ -1004,6 +1045,8 @@ public class SplittheAtom {
         event.register(BasicCentrifugeRenderer.BASIN_MODEL);
         event.register(BasicCentrifugeRenderer.COG_MODEL);
         event.register(BasicCentrifugeRenderer.LID_MODEL);
+        event.register(ModelResourceLocation.standalone(SmartPistonRenderer.HEAD.modelLocation()));
+        event.register(ModelResourceLocation.standalone(SmartPistonRenderer.ROD.modelLocation()));
         IndustrialPumpRenderer.registerAdditionalModels(event);
         FuelRodRenderer.registerAdditionalModels(event);
         FuelGrappleRenderer.registerAdditionalModels(event);
@@ -1073,7 +1116,6 @@ public class SplittheAtom {
 
     private static void onLevelTick(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            WaterHeat.tick(level);
             SteamBurns.tick(level);
             ReactorPlantDemo.tick(level);
             net.multyfora.sta.reactor.ReactorScenarios.tick(level);
@@ -1089,7 +1131,6 @@ public class SplittheAtom {
 
     private static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            WaterHeat.clearPending(level);
             ReactorPlantDemo.clear(level);
             net.multyfora.sta.reactor.ReactorScenarios.clear(level);
             BigReactorPlantDemo.clear(level);
@@ -1108,9 +1149,11 @@ public class SplittheAtom {
             if (ModList.get().isLoaded("simulated")) {
                 SimulatedBombAssembly.register();
             }
+            RadiationRegistry.registerGameRules();
             RadiationSources.bootstrap();
             MineralBrineInteractions.register();
             Brinelogging.refreshFluidCaches();
+            BlockStressValues.IMPACTS.register(SMART_PISTON.get(), () -> 8);
             BlockStressValues.IMPACTS.register(PRESSURISER.get(), () -> HeatTuning.PRESSURISER_STRESS_IMPACT);
             EncasingRegistry.addVariant(REINFORCED_FLUID_PIPE.get(), ENCASED_REINFORCED_FLUID_PIPE.get());
             EncasingRegistry.addVariant(REACTOR_HEAT_PIPE.get(), ENCASED_HEAT_PIPE.get());

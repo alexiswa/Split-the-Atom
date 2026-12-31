@@ -5,9 +5,13 @@ import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.multyfora.sta.particle.StaParticles;
 
 import net.createmod.ponder.api.PonderPalette;
+import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.createmod.ponder.api.element.TextElementBuilder;
 import net.createmod.ponder.api.level.PonderLevel;
 import net.createmod.ponder.api.scene.Selection;
+import net.createmod.ponder.foundation.PonderScene;
+import net.createmod.ponder.foundation.instruction.RotateSceneInstruction;
+import net.createmod.ponder.foundation.instruction.TickingInstruction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -23,7 +27,6 @@ final class PonderFx {
     static final ParticleOptions HOT = new DustParticleOptions(new Vector3f(1.0F, 0.35F, 0.2F), 1.8F);
     static final ParticleOptions COLD = new DustParticleOptions(new Vector3f(0.3F, 0.55F, 1.0F), 1.8F);
     static final ParticleOptions FEED = new DustParticleOptions(new Vector3f(0.4F, 0.95F, 0.55F), 1.6F);
-    static final ParticleOptions COOLING = new DustParticleOptions(new Vector3f(0.45F, 0.9F, 0.85F), 1.6F);
     static final ParticleOptions CHERENKOV = new DustParticleOptions(new Vector3f(0.35F, 0.65F, 1.0F), 2.0F);
 
     private PonderFx() {
@@ -75,6 +78,17 @@ final class PonderFx {
             }
         }
         return 0;
+    }
+
+    static void view(CreateSceneBuilder scene, int azimuth, int elevation) {
+        scene.addInstruction(new RotateSceneInstruction(-elevation, 180 + azimuth, false));
+        scene.idle(24);
+    }
+
+    static void drivePump(CreateSceneBuilder scene, SceneBuildingUtil util, int x, int y, int z,
+            int cogX, int cogY, int cogZ, int rpm) {
+        scene.world().setKineticSpeed(util.select().position(x, y, z), rpm);
+        scene.world().setKineticSpeed(util.select().position(cogX, cogY, cogZ), -rpm);
     }
 
     static int readTicks(String text) {
@@ -164,12 +178,6 @@ final class PonderFx {
     }
 
     static void flow(CreateSceneBuilder scene, ParticleOptions particle, float rate, int ticks, Vec3... points) {
-        PonderPalette color = particle == HOT ? PonderPalette.RED
-                : particle == COLD ? PonderPalette.BLUE
-                : particle == COOLING || particle == FEED ? PonderPalette.GREEN : null;
-        if (color != null) {
-            path(scene, color, ticks, points);
-        }
         for (int i = 0; i + 1 < points.length; i++) {
             Vec3 from = points[i];
             Vec3 to = points[i + 1];
@@ -189,29 +197,40 @@ final class PonderFx {
     }
 
     static void pipeFlow(CreateSceneBuilder scene, ParticleOptions particle, float rate, int ticks, Vec3... points) {
-        Vec3[] lifted = new Vec3[points.length];
-        for (int i = 0; i < points.length; i++) {
-            lifted[i] = points[i].add(-0.45, 0.55, -0.45);
-        }
+        Vec3[] lifted = abovePipes(points);
         PonderPalette color = particle == HOT ? PonderPalette.RED
-                : particle == COLD ? PonderPalette.BLUE
-                : PonderPalette.GREEN;
-        for (int i = 0; i + 1 < lifted.length; i++) {
-            scene.overlay().showBigLine(color, lifted[i], lifted[i + 1], ticks);
-        }
-        for (int i = 0; i + 1 < lifted.length; i++) {
-            Vec3 step = lifted[i + 1].subtract(lifted[i]);
-            double length = step.length();
-            if (length <= 0) {
-                continue;
+                : particle == COLD ? PonderPalette.BLUE : PonderPalette.GREEN;
+        path(scene, color, ticks, lifted);
+        flow(scene, particle, rate, ticks, lifted);
+    }
+
+    static void steamPath(CreateSceneBuilder scene, int ticks, Vec3... points) {
+        path(scene, PonderPalette.WHITE, ticks, abovePipes(points));
+    }
+
+    private static Vec3[] abovePipes(Vec3[] points) {
+        Vec3[] lifted = new Vec3[points.length];
+        double offset = 0;
+        for (int i = 1; i < points.length; i++) {
+            if (points[i - 1].y != points[i].y) {
+                offset = -0.42;
+                break;
             }
-            Vec3 velocity = step.scale(0.08 / length);
-            int samples = Math.max(1, (int) Math.round(length));
-            for (int s = 0; s < samples; s++) {
-                scene.effects().emitParticles(lifted[i].add(step.scale((s + 0.5) / samples)),
-                        scene.effects().simpleParticleEmitter(particle, velocity), rate * 2, ticks);
-            }
         }
+        for (int i = 0; i < points.length; i++) {
+            lifted[i] = points[i].add(0, 0.53, offset);
+        }
+        return lifted;
+    }
+
+    static void segment(CreateSceneBuilder scene, PonderPalette color, Vec3 start, Vec3 end, int ticks) {
+        scene.addInstruction(new TickingInstruction(false, ticks) {
+            @Override
+            public void tick(PonderScene ponder) {
+                super.tick(ponder);
+                ponder.getOutliner().showLine(this, start, end).lineWidth(1 / 8f).colored(color.getColor());
+            }
+        });
     }
 
     static void cloud(CreateSceneBuilder scene, Vec3 at, Vec3 motion, float rate, int ticks) {
@@ -221,7 +240,22 @@ final class PonderFx {
 
     static void path(CreateSceneBuilder scene, PonderPalette color, int ticks, Vec3... points) {
         for (int i = 0; i + 1 < points.length; i++) {
-            scene.overlay().showLine(color, points[i], points[i + 1], ticks);
+            Vec3 step = points[i + 1].subtract(points[i]);
+            double length = step.length();
+            if (length < 0.01) {
+                continue;
+            }
+            segment(scene, color, points[i], points[i + 1], ticks);
+            if (length < 1.4 && points.length > 2) {
+                continue;
+            }
+            Vec3 direction = step.scale(1 / length);
+            Vec3 wing = Math.abs(direction.y) > 0.9 ? new Vec3(0.22, 0, 0)
+                    : new Vec3(-direction.z * 0.22, 0.13, direction.x * 0.22);
+            Vec3 tip = points[i].add(step.scale(0.67));
+            Vec3 back = tip.add(direction.scale(-0.38));
+            segment(scene, color, tip, back.add(wing), ticks);
+            segment(scene, color, tip, back.subtract(wing), ticks);
         }
     }
 

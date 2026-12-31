@@ -51,6 +51,13 @@ repositories {
         url = 'https://maven.theillusivec4.top/'
     }
     maven {
+        name = 'SquidDev'
+        url = 'https://maven.squiddev.cc'
+        content {
+            includeGroup 'cc.tweaked'
+        }
+    }
+    maven {
         name = 'Ryanhcode'
         url = 'https://maven.ryanhcode.dev/releases'
     }
@@ -167,6 +174,12 @@ dependencies {
         localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
     }
 
+    compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-core-api:${cc_tweaked_version}"
+    compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-forge-api:${cc_tweaked_version}"
+    if (project.findProperty('enableComputerCraft') != 'false') {
+        localRuntime "cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_tweaked_version}"
+    }
+
     compileOnly "net.fabricmc:sponge-mixin:0.15.2+mixin.0.8.7"
     annotationProcessor "net.fabricmc:sponge-mixin:0.15.2+mixin.0.8.7"
 
@@ -200,6 +213,27 @@ tasks.register('copyDependencySources', Copy) {
     from(configurations.dependencySources)
     into(layout.buildDirectory.dir('dep-sources'))
 }
+
+var generateTurbinePaint = tasks.register("generateTurbinePaint", Sync) {
+    into layout.buildDirectory.dir("generated/turbinePaint")
+    def turbine = "assets/sta/models/block/turbine"
+    def colors = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+                  "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"]
+    colors.each { color ->
+        from("src/main/resources/$turbine") {
+            include "*_shell.json", "*_chest_end.json", "*_hood_end.json", "step_ring.json"
+            into "$turbine/$color"
+            filter { line ->
+                line.replaceAll(/sta:block\/turbine\/((?:hp|lp)_(?:flat|chest_end|end)|step_ring)"/) { match, texture ->
+                    "sta:block/turbine/$texture/${texture}_$color" + '"'
+                }
+            }
+        }
+    }
+}
+
+sourceSets.main.resources.srcDir generateTurbinePaint
+neoForge.ideSyncTask generateTurbinePaint
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [

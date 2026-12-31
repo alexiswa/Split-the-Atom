@@ -3,8 +3,8 @@
 	"render_type": "minecraft:cutout",
 	"textures": {
 		"side": "sta:block/reactor_glass_casing",
-		"top": "sta:block/reactor_casing_top",
-		"bottom": "sta:block/reactor_casing_bottom",
+		"top": "sta:block/reactor_glass_casing_horizontal",
+		"bottom": "sta:block/reactor_glass_casing_horizontal",
 		"particle": "sta:block/reactor_glass_casing"
 	}
 }

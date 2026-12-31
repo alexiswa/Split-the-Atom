@@ -22,6 +22,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 
 import net.neoforged.bus.api.IEventBus;
@@ -107,7 +108,15 @@ public final class RadiationRegistry {
                 new Item.Properties().durability(type.getDurability(10)));
     }
 
+    static GameRules.Key<GameRules.BooleanValue> KEEP_RADIATION;
+
+    public static void registerGameRules() {
+        KEEP_RADIATION = GameRules.register("keepRadiation", GameRules.Category.PLAYER,
+                GameRules.BooleanValue.create(false));
+    }
+
     public static void register(IEventBus modEventBus) {
+        NetheriteHazmat.register(modEventBus);
         ARMOR_MATERIALS.register(modEventBus);
         Irradiation.COMPONENTS.register(modEventBus);
         ATTACHMENTS.register(modEventBus);
@@ -122,6 +131,7 @@ public final class RadiationRegistry {
         output.accept(HAZMAT_SUIT.get());
         output.accept(HAZMAT_TROUSERS.get());
         output.accept(HAZMAT_BOOTS.get());
+        NetheriteHazmat.addToTab(output);
         output.accept(DIAGNOSTIC_KIT.get());
         output.accept(DECON_SOAP.get());
         output.accept(POTASSIUM_IODIDE.get());

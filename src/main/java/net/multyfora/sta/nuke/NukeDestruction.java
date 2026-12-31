@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -18,6 +19,8 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
@@ -451,6 +454,8 @@ final class NukeDestruction {
                         : Blocks.DIRT.defaultBlockState());
             } else if (state.is(BlockTags.SAND) && distance < scorchRadius * 0.45D && random.nextFloat() < 0.35F) {
                 set(pos, Blocks.GLASS.defaultBlockState());
+            } else if (state.is(Blocks.SNOW)) {
+                set(pos, AIR);
             } else if (state.is(BlockTags.SNOW) || state.is(Blocks.ICE) || state.is(Blocks.PACKED_ICE)) {
                 set(pos, state.is(Blocks.ICE) ? Blocks.WATER.defaultBlockState() : Blocks.DIRT.defaultBlockState());
             }
@@ -517,6 +522,14 @@ final class NukeDestruction {
     private void set(BlockPos pos, BlockState state) {
         level.setBlock(pos, state, FLAGS);
         changes++;
+        if (state.isAir() || !state.getFluidState().isEmpty()) {
+            BlockPos above = pos.above();
+            while (level.getBlockState(above).is(Blocks.SNOW)) {
+                level.setBlock(above, AIR, FLAGS);
+                changes++;
+                above = above.above();
+            }
+        }
     }
 
     private static BlockState cleared(BlockState state) {
@@ -528,7 +541,12 @@ final class NukeDestruction {
                 || state.is(BlockTags.WITHER_IMMUNE);
     }
 
-    private static boolean isTerrain(BlockState state) {
+    static boolean isTerrain(BlockState state) {
+        if (state.getBlock() instanceof SlabBlock slab
+                && BuiltInRegistries.BLOCK.getKey(slab).getNamespace().equals("terrain_slabs")
+                && slab.getStateDefinition().getProperty("generated") instanceof BooleanProperty generated) {
+            return state.getValue(generated);
+        }
         return state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.SAND)
                 || state.is(BlockTags.TERRACOTTA) || state.is(BlockTags.BASE_STONE_NETHER)
                 || state.is(BlockTags.NYLIUM) || state.is(BlockTags.SNOW) || state.is(BlockTags.ICE)

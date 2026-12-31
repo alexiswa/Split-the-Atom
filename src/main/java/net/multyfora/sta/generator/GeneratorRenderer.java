@@ -4,6 +4,7 @@ import org.joml.Quaternionf;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
@@ -12,6 +13,7 @@ import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -32,12 +34,20 @@ public class GeneratorRenderer extends KineticBlockEntityRenderer<GeneratorBlock
         if (!GeneratorBlock.isGenerator(state) || state.getValue(GeneratorBlock.CORE) == GeneratorCore.NONE) {
             return;
         }
-        Direction.Axis axis = state.getValue(GeneratorBlock.HORIZONTAL_AXIS);
+        Direction.Axis axis = state.getValue(GeneratorBlock.AXIS);
         Direction along = Direction.get(Direction.AxisDirection.POSITIVE, axis);
         Quaternionf facing = GeneratorPieces.facing(axis);
         float spin = getAngleForBe(be, be.getBlockPos(), axis);
         int lit = GeneratorPieces.light(be.getLevel(), be.getBlockPos(), state);
         VertexConsumer cutout = buffer.getBuffer(RenderType.cutoutMipped());
+        for (GeneratorFoot foot : GeneratorFoot.of(state)) {
+            BlockPos below = foot.support(be.getBlockPos(), state.getValue(GeneratorBlock.CORE));
+            if (GeneratorFoot.supported(be.getLevel(), below)) {
+                CachedBuffers.partial(GeneratorPieces.foot(state), state)
+                        .rotateCentered(Axis.YP.rotationDegrees(foot.angle))
+                        .light(lit).renderInto(ms, cutout);
+            }
+        }
         for (GeneratorPieces.Piece piece : GeneratorPieces.of(state)) {
             SuperByteBuffer model = CachedBuffers.partial(piece.model(), state);
             model.light(lit);
